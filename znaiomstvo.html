@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пізнай мене</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, flirty, curious — a game of questions for two
+   IDEA: a deck of love-letter cards dealt onto a velvet table
+   PICTURE: one big question card, flipping to reveal both answers
+   COLOUR and TYPE: deep plum ground, cream cards, coral and rose accents; Alegreya + Alegreya Sans
+   LAYOUT: header strip, card, answer buttons, scores, chat */
+:root{color-scheme:dark;--bg:#1d0f22;--ink:#fbf2ea;--mute:#c9b3c6;--card:#fff7ee;--cink:#2b1626;--rose:#ff5f8f;--coral:#ff9466;--acc:#ffd166}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100svh;background:radial-gradient(90% 60% at 20% 0%,#4a1840 0%,transparent 60%),radial-gradient(90% 60% at 90% 100%,#3b1530 0%,transparent 60%),var(--bg);color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:620px;margin:0 auto;padding:14px 14px 30px;display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{font:700 30px/1.05 Alegreya,serif;margin:0}h1 span{color:var(--rose)}
+#conn{margin:0;font-size:14px;color:var(--mute)}#conn.err{color:#ffb4b4}
+#share{background:rgba(255,95,143,.1);border:1px dashed var(--rose);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+#share[hidden],#lobby[hidden],[hidden]{display:none!important}
+#link{font-size:13px;color:var(--mute);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+#tg{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:#2aa3e0;color:#fff;font-weight:700;text-decoration:none}
+button{font:700 16px "Alegreya Sans",sans-serif;min-height:46px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:#2a1e05;border-color:transparent}
+button:disabled{opacity:.45;cursor:default}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pl{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:8px 12px;display:flex;align-items:center;gap:8px}
+.pl .dot{flex:none;width:9px;height:9px;border-radius:50%;background:#7d6a7a}.pl .dot.on{background:#4ade80;box-shadow:0 0 8px #4ade80}
+.pl .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.pl .sc{font:700 20px Alegreya,serif;color:var(--acc)}
+.card{position:relative;background:var(--card);color:var(--cink);border-radius:22px;padding:22px 20px 20px;box-shadow:0 18px 40px rgba(0,0,0,.45);min-height:230px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.card::before{content:"";position:absolute;inset:8px;border:1px solid rgba(255,95,143,.25);border-radius:16px;pointer-events:none}
+.card .meta{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;color:#a0587a}
+.card .tag{background:#ffe1ea;color:#b02a5c;padding:3px 10px;border-radius:999px}
+.card h2{font:700 clamp(24px,6vw,32px)/1.12 Alegreya,serif;margin:0;text-wrap:balance}
+.card .step{font-weight:700;color:#7a4a66}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opts button{background:#fff;color:var(--cink);border:2px solid #f0d6dc;min-height:58px;line-height:1.2;padding:8px 10px;font-size:16px}
+.opts button.sel{border-color:var(--rose);background:#ffe6ee}
+textarea{width:100%;min-height:96px;font:16px/1.4 "Alegreya Sans",sans-serif;border-radius:14px;border:2px solid #f0d6dc;padding:10px 12px;resize:vertical;color:var(--cink);background:#fff}
+.card button.go{background:var(--rose);color:#fff;border:0}
+.wait{display:flex;align-items:center;gap:10px;color:#7a4a66;font-weight:700}
+.wait i{width:10px;height:10px;border-radius:50%;background:var(--rose);animation:pulse 1s infinite alternate}
+@keyframes pulse{to{opacity:.2;transform:scale(.6)}}
+.rev{display:grid;gap:10px}
+.ans{background:#fff;border-radius:14px;padding:10px 12px;border:2px solid #f0d6dc}
+.ans b{display:block;font-size:14px;color:#a0587a}
+.ans .v{font:700 20px/1.2 Alegreya,serif;overflow-wrap:anywhere}
+.ans .g{font-size:15px;margin-top:4px}.ok{color:#178a4c;font-weight:700}.no{color:#b23a3a;font-weight:700}
+.big{font:700 22px Alegreya,serif;text-align:center;color:#b02a5c}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.prog{font-size:14px;color:var(--mute)}
+.fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:40}
+.fx span{position:absolute;bottom:-40px;font-size:26px;animation:up 2.4s ease-out forwards}
+@keyframes up{to{transform:translateY(-110vh) rotate(25deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.fx{display:none}.wait i{animation:none}}
+.chat{display:flex;flex-direction:column;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);border-radius:16px;overflow:hidden;height:320px}
+.chat h3{font:700 18px/1 Alegreya,serif;margin:0;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+#msgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.msg{max-width:82%;padding:6px 11px 4px;border-radius:14px 14px 14px 4px;background:rgba(255,255,255,.12);align-self:flex-start;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:#f7d36b;color:#2a1e05;border-radius:14px 14px 4px 14px}
+.msg .n{display:block;font-size:13px;font-weight:700;opacity:.75}.msg .tm{display:block;font-size:13px;opacity:.6;text-align:right}
+.msg.sys{align-self:center;background:none;color:var(--mute);font-size:14px;text-align:center}
+#cf{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(255,255,255,.08)}
+#ci{flex:1;font:16px "Alegreya Sans",sans-serif;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:var(--ink);padding:0 12px}
+#cf button{width:52px;padding:0;font-size:20px}
+.note{font-size:13px;color:var(--mute);margin:0}
+#lobby{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:radial-gradient(100% 70% at 30% 20%,rgba(90,25,60,.96),rgba(18,8,20,.97) 70%);padding:16px;overflow:auto}
+#lobby form{width:min(100%,400px);background:var(--card);color:var(--cink);border-radius:22px;padding:24px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+#lobby h2{font:700 30px/1.05 Alegreya,serif;margin:0 0 6px}#lobby p{margin:0 0 14px;color:#6b5068}
+#lobby label{font-weight:700;font-size:14px}
+#lobby input{width:100%;font:16px "Alegreya Sans",sans-serif;min-height:46px;border-radius:12px;border:2px solid #f0d6dc;padding:0 12px;margin:4px 0 16px;background:#fff;color:var(--cink)}
+#lgo{width:100%}
+.priv{font-size:13px;color:#7b6577;margin:12px 0 0!important}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header><h1>Пізнай <span>мене</span></h1><p id="conn"></p></header>
+  <div id="share" hidden><b>Надішли посилання своїй половинці — вона відкриє і приєднається:</b><span id="link"></span>
+    <div class="row"><button id="copy" class="pri">Копіювати</button><a id="tg" href="#">Надіслати в Telegram</a></div></div>
+  <div class="players"><div class="pl" id="plMe"><span class="dot on"></span><span class="nm">Ти</span><span class="sc">0</span></div><div class="pl" id="plYou"><span class="dot"></span><span class="nm">Чекаємо…</span><span class="sc">0</span></div></div>
+  <section class="card" id="card" aria-live="polite"></section>
+  <div class="bar"><span class="prog" id="prog"></span><div class="row"><button id="skip">Пропустити</button><button id="restart">Почати знову</button></div></div>
+  <section class="chat" aria-label="Чат"><h3>Чат</h3><div id="msgs"></div>
+    <form id="cf"><input id="ci" maxlength="500" placeholder="Напиши щось…" autocomplete="off" aria-label="Повідомлення"><button class="pri" aria-label="Надіслати">➤</button></form></section>
+  <p class="note">Бали отримує той, хто вгадав відповідь іншого. У відвертих питаннях балів немає — просто читайте одне одного 💌 Усе шифрується ключем із вашого посилання. <button id="newroom" style="min-height:32px;font-size:13px;padding:0 10px">Нова кімната</button></p>
+</main>
+<div class="fx" id="fx"></div>
+<div id="lobby" hidden><form id="lform"><h2 id="lt">Пізнай мене</h2><p id="lp"></p>
+  <label for="lname">Ім'я</label><input id="lname" maxlength="20" autocomplete="nickname" placeholder="Як тебе звати?">
+  <button class="pri" id="lgo">Створити гру</button>
+  <p class="priv">Гра йде через безкоштовний публічний сервер повідомлень; усе шифрується, тож прочитати можна тільки за вашим посиланням.</p></form></div>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>window.mqtt||document.write('<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+/* ===== questions ===== */
+const C=(c,q,o)=>({c,q,o}),O=(c,q)=>({c,q,open:true});
+const QS=[
+ C('Смаки','Ідеальний сніданок — це…',['Кава й круасан','Сирники','Яєчня з беконом','Що завгодно, аби в ліжко']),
+ C('Смаки','Що замовиш у доставці о 23:00?',['Піцу','Суші','Бургер','Шаурму']),
+ C('Смаки','Улюблений сезон?',['Весна','Літо','Осінь','Зима']),
+ C('Смаки','Що краще?',['Кава','Чай','Какао','Енергетик']),
+ C('Смаки','Солодке чи солоне?',['Солодке','Солоне','Гостре','Все разом']),
+ C('Відпочинок','Ідеальна відпустка?',['Море й пляж','Гори','Європа й міста','Вдома під ковдрою']),
+ C('Відпочинок','Вечір п\'ятниці — це…',['Вечірка','Кіно вдома','Прогулянка містом','Сон о 22:00']),
+ C('Відпочинок','Який фільм обереш?',['Комедію','Жахи','Романтику','Бойовик']),
+ C('Відпочинок','Що з цього — твоє?',['Ігри','Серіали','Книжки','Спорт']),
+ C('Звички','Ти скоріше…',['Жайворонок','Сова','Сова, що вдає жайворонка','Сплю коли вийде']),
+ C('Звички','Скільки разів відкладаєш будильник?',['Жодного','1–2 рази','3–5 разів','Будильник — це порада']),
+ C('Звички','Як реагуєш, коли голодний(а)?',['Нормально','Трохи злюсь','Стаю монстром','Мовчки страждаю']),
+ C('Звички','Скільки вкладок відкрито в браузері?',['До 5','5–20','20–50','Не питай']),
+ C('Звички','Як збираєшся на зустріч?',['Завжди вчасно','Запізнююсь на 5 хв','Запізнююсь на 20+','Приходжу раніше']),
+ C('Характер','Що тебе найшвидше розсердить?',['Брехня','Ігнор','Запізнення','Шум і хаос']),
+ C('Характер','У сварці ти…',['Кажу все одразу','Мовчу й ображаюсь','Перша/перший миришся','Жартую, щоб розрядити']),
+ C('Характер','Як показуєш любов?',['Словами','Обіймами','Подарунками','Турботою й справами']),
+ C('Характер','Що для тебе найважливіше в людині?',['Почуття гумору','Вірність','Розум','Доброта']),
+ C('Характер','Твоя суперсила в стосунках?',['Підтримка','Гумор','Терпіння','Пристрасть']),
+ C('Мрії','Де хотів(ла) б жити через 10 років?',['У Києві','В іншій країні','Будинок за містом','Біля моря']),
+ C('Мрії','Якби виграв(ла) мільйон $, перше що зробиш?',['Квартира/будинок','Подорож світом','Вкладу в бізнес','Допоможу рідним']),
+ C('Мрії','Яку суперздатність обереш?',['Телепортація','Читати думки','Зупиняти час','Невидимість']),
+ C('Мрії','Яка тварина тобі найближча?',['Кіт','Пес','Лисиця','Лінивець']),
+ C('Ми','Хто з нас частіше пише першим?',['Я','Ти','Порівну','Хто скучив більше']),
+ C('Ми','Ідеальне побачення?',['Ресторан','Прогулянка вночі','Кіно й попкорн','Пікнік']),
+ C('Ми','Хто з нас більше ревнує?',['Я','Ти','Обоє','Ніхто']),
+ C('Ми','Який подарунок тебе найбільше потішить?',['Квіти','Щось зроблене своїми руками','Сюрприз-поїздка','Гаджет']),
+ C('Ми','Що ти в мені помітив(ла) першим?',['Очі','Усмішку','Голос','Стиль']),
+ C('Ми','Як ми проведемо ідеальну неділю?',['Спимо до обіду','Їдемо кудись','Готуємо разом','Серіали весь день']),
+ C('Ми','Хто з нас краще готує?',['Я','Ти','Обоє','Доставка готує краще']),
+ O('Відверто','Який момент разом ти згадуєш найчастіше?'),
+ O('Відверто','Що я роблю такого, що тобі дуже подобається?'),
+ O('Відверто','Про що ти мрієш, але рідко кажеш вголос?'),
+ O('Відверто','Чого ти боїшся найбільше?'),
+ O('Відверто','Що б ти хотів(ла) зробити разом цього року?'),
+ O('Відверто','Яка твоя найдивніша звичка, про яку я ще не знаю?'),
+ O('Відверто','Опиши мене трьома словами.'),
+];
+function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296}}
+function deck(seed){const r=rng(seed),ch=QS.map((_,i)=>i).filter(i=>!QS[i].open),op=QS.map((_,i)=>i).filter(i=>QS[i].open);
+  const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};sh(ch);sh(op);
+  const out=[];while(ch.length||op.length){for(let k=0;k<3&&ch.length;k++)out.push(ch.pop());if(op.length)out.push(op.pop())}return out}
+
+/* ===== network ===== */
+const BROKERS={h:'wss://broker.hivemq.com:8884/mqtt',e:'wss://broker.emqx.io:8084/mqtt'};
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const rnd=n=>{const a='abcdefghijkmnpqrstuvwxyz23456789',u=crypto.getRandomValues(new Uint8Array(n));return[...u].map(x=>a[x%a.length]).join('')};
+const b64e=u=>{let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64d=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+let CK=null;
+async function enc(o){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},CK,new TextEncoder().encode(JSON.stringify(o)))),out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return b64e(out)}
+async function dec(s){try{const u=b64d(s),pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},CK,u.slice(12));return JSON.parse(new TextDecoder().decode(pt))}catch(e){return null}}
+const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+let me=ls.get('pm-id');if(!me){me=rnd(12);ls.set('pm-id',me)}
+let myName=(ls.get('pm-name')||'').slice(0,20),room=null,bk='h',TB='',client=null,creating=false,online=false,KEYSTR='';
+let S={p:[null,null],names:{},seed:0,idx:0,v:0},ans={},presence={},msgs=[];
+const partner=()=>S.p[0]===me?S.p[1]:S.p[1]===me?S.p[0]:null;
+const nameOf=id=>id===me?(myName||'Ти'):(S.names[id]||'Партнер');
+const conn=(s,err)=>{const c=$('conn');c.textContent=s;c.classList.toggle('err',!!err)};
+
+async function pubState(patch){S={...S,...patch,v:(S.v||0)+1};S.names={...S.names,[me]:myName};render();if(client&&online)client.publish(TB+'/s',await enc(S),{retain:true,qos:1})}
+function onState(d){if((+d.v||0)<(S.v||0))return;
+  const p=Array.isArray(d.p)?[str(d.p[0],40)||null,str(d.p[1],40)||null]:[null,null];const names={};if(d.names&&typeof d.names==='object')for(const[k,v]of Object.entries(d.names))names[str(k,40)]=str(v,20);
+  S={p,names,seed:+d.seed||1,idx:Math.max(0,+d.idx||0),v:+d.v||0};
+  if(!S.p.includes(me)){const i=S.p.indexOf(null);if(i>=0){const np=[...S.p];np[i]=me;pubState({p:np});return}}
+  else if(S.names[me]!==myName){pubState({});return}
+  render()}
+let myAns={seed:0,a:{}};
+const ensure=()=>{if(myAns.seed!==S.seed)myAns={seed:S.seed,a:{}}};
+async function pubAns(){myAns.seed=S.seed;ans[me]=myAns;render();if(client&&online)client.publish(TB+'/a/'+me,await enc(myAns),{retain:true,qos:1})}
+function onAns(id,d){if(!d||typeof d!=='object'||!d.a||typeof d.a!=='object')return;const a={};
+  for(const[k,v]of Object.entries(d.a)){if(!/^\d+$/.test(k)||!v||typeof v!=='object')continue;a[k]={s:Number.isInteger(v.s)?v.s:null,g:Number.isInteger(v.g)?v.g:null,t:str(v.t,600)}}
+  ans[id]={seed:+d.seed||0,a};if(id===me&&!myAns.seed)myAns=ans[id];render()}
+async function send(o){if(client&&online)client.publish(TB+'/x',await enc({...o,id:me}),{qos:0})}
+
+/* ===== game view ===== */
+let draft={s:null,g:null,t:''},draftIdx=-1,lastRevealed=-1;
+const cur=()=>{const d=deck(S.seed);return S.idx<d.length?QS[d[S.idx]]:null};
+const rec=(id,i)=>{const a=ans[id];return a&&a.seed===S.seed?a.a[i]:null};
+function scores(){let m=0,y=0,tot=0;const p=partner(),d=deck(S.seed);if(!p)return{m,y,tot};
+  for(let i=0;i<Math.min(S.idx+1,d.length);i++){const q=QS[d[i]];if(q.open)continue;const a=rec(me,i),b=rec(p,i);if(!a||!b||a.s==null||b.s==null)continue;tot++;if(a.g===b.s)m++;if(b.g===a.s)y++}
+  return{m,y,tot}}
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function render(){
+  const p=partner(),sc=scores();
+  $('plMe').querySelector('.nm').textContent=(myName||'Ти')+' (ти)';$('plMe').querySelector('.sc').textContent=sc.m;
+  $('plYou').querySelector('.nm').textContent=p?nameOf(p):'Чекаємо…';$('plYou').querySelector('.sc').textContent=sc.y;$('plYou').querySelector('.dot').classList.toggle('on',!!p&&!!presence[p]);
+  $('share').hidden=!room||!!(S.p[0]&&S.p[1]);
+  const card=$('card');card.innerHTML='';const d=deck(S.seed),q=cur();
+  $('prog').textContent=room&&q?`Питання ${S.idx+1} з ${d.length}`:'';
+  $('skip').disabled=$('restart').disabled=!room||!S.p.includes(me);
+  if(!room)return;
+  if(!q){const pct=sc.tot?Math.round((sc.m+sc.y)/(sc.tot*2)*100):0;card.append(el('div','meta')).append(el('span','tag','Фінал'));
+    card.append(el('h2',null,`Ви знаєте одне одного на ${pct}%`));card.append(el('p','step',pct>=70?'Це справжня команда 💞':pct>=40?'Непогано! Є що відкрити одне в одному 😉':'Схоже, попереду багато цікавих розмов 😄'));
+    const b=el('button','go','Зіграти ще раз');b.onclick=restart;card.append(b);return}
+  const meta=el('div','meta');meta.append(el('span','tag',q.c),el('span',null,q.open?'без балів':'+1 за вгадане'));card.append(meta);card.append(el('h2',null,q.q));
+  if(!p){card.append(waitEl('Чекаємо, поки другий гравець відкриє посилання…'));return}
+  if(draftIdx!==S.idx){draftIdx=S.idx;draft={s:null,g:null,t:''}}
+  const mine=rec(me,S.idx),theirs=rec(p,S.idx);
+  if(!mine){
+    if(q.open){card.append(el('div','step','Твоя відповідь (вона побачить її після своєї):'));const ta=el('textarea');ta.maxLength=600;ta.value=draft.t;ta.placeholder='Пиши чесно…';ta.oninput=()=>{draft.t=ta.value;b.disabled=!ta.value.trim()};card.append(ta);
+      const b=el('button','go','Відповісти');b.disabled=!draft.t.trim();b.onclick=()=>{ensure();myAns.a[S.idx]={s:null,g:null,t:draft.t.trim().slice(0,600)};pubAns()};card.append(b)}
+    else{const stepSelf=draft.s==null;card.append(el('div','step',stepSelf?'1/2 · Що обираєш ти?':`2/2 · А що, на твою думку, обере ${nameOf(p)}?`));
+      const o=el('div','opts');q.o.forEach((t,i)=>{const b=el('button',null,t);b.onclick=()=>{if(stepSelf){draft.s=i;render()}else{draft.g=i;ensure();myAns.a[S.idx]={s:draft.s,g:i,t:''};pubAns()}};o.append(b)});card.append(o);
+      if(!stepSelf){const back=el('button',null,'← Змінити свою відповідь');back.onclick=()=>{draft.s=null;render()};card.append(back)}}
+    return}
+  if(!theirs){card.append(waitEl(`Твоя відповідь збережена. Чекаємо на ${nameOf(p)}…`));return}
+  const rv=el('div','rev');
+  if(q.open){for(const[id,a]of[[me,mine],[p,theirs]]){const x=el('div','ans');x.append(el('b',null,nameOf(id)),el('div','v',a.t||'—'));rv.append(x)}}
+  else{for(const[id,a,o]of[[me,mine,theirs],[p,theirs,mine]]){const x=el('div','ans');x.append(el('b',null,nameOf(id)+' обрав(ла)'),el('div','v',q.o[a.s]??'—'));
+      const ok=a.g===o.s,g=el('div','g');g.append(document.createTextNode('Вгадування: '+(q.o[a.g]??'—')+' — '));g.append(el('span',ok?'ok':'no',ok?'вгадано ✓':'мимо ✗'));x.append(g);rv.append(x)}
+    const both=mine.g===theirs.s&&theirs.g===mine.s,same=mine.s===theirs.s;
+    rv.append(el('div','big',both?'Обоє вгадали! 💞':same?'У вас однакова відповідь! ✨':mine.g===theirs.s||theirs.g===mine.s?'Наполовину телепати 😉':'Ось це несподіванка 😄'));
+    if(lastRevealed!==S.idx&&(both||same))hearts()}
+  lastRevealed=S.idx;card.append(rv);
+  const nb=el('button','go','Наступне питання →');nb.onclick=()=>pubState({idx:S.idx+1});card.append(nb)}
+function waitEl(t){const w=el('div','wait');w.append(el('i'),el('span',null,t));return w}
+function hearts(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const fx=$('fx');for(let i=0;i<18;i++){const s=el('span',null,['💗','💞','💖','✨'][i%4]);s.style.left=Math.random()*100+'%';s.style.animationDelay=Math.random()*.6+'s';fx.append(s);setTimeout(()=>s.remove(),3200)}}
+function restart(){myAns={seed:0,a:{}};pubState({seed:Math.floor(Math.random()*2**31)+1,idx:0}).then(()=>pubAns())}
+$('skip').onclick=()=>pubState({idx:S.idx+1});
+let armed=false;$('restart').onclick=()=>{const b=$('restart');if(!armed){armed=true;b.textContent='Точно?';setTimeout(()=>{armed=false;b.textContent='Почати знову'},3000);return}armed=false;b.textContent='Почати знову';restart()};
+
+/* ===== chat ===== */
+function addMsgs(arr){let added=false;for(const m of arr){if(!m||typeof m!=='object')continue;const id=str(m.id,20),text=str(m.text,500);if(!id||!text||msgs.some(x=>x.id===id))continue;
+    msgs.push({id,uid:str(m.uid,40),n:str(m.n,20),text,t:+m.t||0});added=true}
+  if(!added)return;msgs.sort((a,b)=>a.t-b.t);msgs=msgs.slice(-200);ls.set('pm-chat-'+room,JSON.stringify(msgs));renderChat()}
+async function sendMsg(text){const m={id:rnd(10),uid:me,n:myName,text,t:Date.now()};addMsgs([m]);if(!client)return;client.publish(TB+'/c',await enc(m),{qos:1});client.publish(TB+'/log',await enc({m:msgs.slice(-60)}),{retain:true,qos:1})}
+function renderChat(){const box=$('msgs'),atB=box.scrollHeight-box.scrollTop-box.clientHeight<60;box.innerHTML='';
+  if(!msgs.length)box.append(el('div','msg sys','Обговорюйте відповіді тут 💬'));
+  for(const m of msgs){const e=el('div','msg'+(m.uid===me?' me':''));if(m.uid!==me)e.append(el('span','n',m.n||'Партнер'));e.append(document.createTextNode(m.text));const d=new Date(m.t);e.append(el('span','tm',isNaN(d)?'':d.toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})));box.append(e)}
+  if(atB||msgs.length&&msgs[msgs.length-1].uid===me)box.scrollTop=box.scrollHeight}
+$('cf').addEventListener('submit',e=>{e.preventDefault();const i=$('ci'),s=i.value.trim().slice(0,500);if(!s||!room)return;i.value='';sendMsg(s)});
+
+/* ===== connect ===== */
+async function setup(raw){
+  if(!window.crypto||!crypto.subtle){conn('Цей браузер не підтримує шифрування — відкрий у Chrome або Safari.',true);return}
+  CK=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);TB='pm-ua/'+room;
+  $('link').textContent=location.href;$('tg').href='https://t.me/share/url?url='+encodeURIComponent(location.href)+'&text='+encodeURIComponent('Давай пограємо в «Пізнай мене»? 💌');
+  try{msgs=JSON.parse(ls.get('pm-chat-'+room)||'[]').filter(m=>m&&m.id&&m.text)}catch(e){msgs=[]}renderChat();
+  if(creating)S={p:[me,null],names:{[me]:myName},seed:Math.floor(Math.random()*2**31)+1,idx:0,v:0};
+  render();
+  if(typeof mqtt==='undefined'){conn('Не вдалося завантажити модуль зв\'язку — перевір інтернет і онови сторінку.',true);return}
+  conn('Підключаюсь…');
+  client=mqtt.connect(BROKERS[bk],{clientId:'pm_'+me.slice(0,6)+'_'+rnd(6),clean:true,reconnectPeriod:3000,connectTimeout:10000,keepalive:30,will:{topic:TB+'/p/'+me,payload:'0',retain:true,qos:0}});
+  client.on('connect',()=>{online=true;conn('Онлайн ✓ · зашифровано');client.subscribe([TB+'/s',TB+'/a/+',TB+'/c',TB+'/log',TB+'/p/+'],{qos:1});client.publish(TB+'/p/'+me,'1',{retain:true,qos:0});
+    if(creating){creating=false;pubState({})}render()});
+  client.on('reconnect',()=>{online=false;conn('Перепідключення…',true)});client.on('offline',()=>{online=false;conn('Немає зв\'язку — чекаю інтернет…',true)});client.on('error',()=>{});
+  client.on('message',async(topic,payload)=>{const s=String(payload);
+    if(topic.startsWith(TB+'/p/')){presence[topic.slice(TB.length+3)]=s==='1';render();return}
+    const d=await dec(s);if(!d)return;
+    if(topic===TB+'/s')onState(d);else if(topic.startsWith(TB+'/a/'))onAns(topic.slice(TB.length+3),d);else if(topic===TB+'/c')addMsgs([d]);else if(topic===TB+'/log'&&Array.isArray(d.m))addMsgs(d.m)});
+  setTimeout(()=>{if(!online)conn('Не вдається підключитися — перевір інтернет або спробуй пізніше.',true)},12000)}
+$('copy').onclick=async()=>{const b=$('copy');try{await navigator.clipboard.writeText(location.href);b.textContent='Скопійовано ✓'}catch(e){const r=document.createRange();r.selectNodeContents($('link'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Виділено — скопіюй'}setTimeout(()=>b.textContent='Копіювати',2500)};
+$('newroom').onclick=()=>{location.href=location.pathname};
+addEventListener('hashchange',()=>location.reload());
+function showLobby(kind){$('lobby').hidden=false;$('lname').value=myName;$('lt').textContent=kind==='create'?'Пізнай мене':'Тебе запросили 💌';
+  $('lp').textContent=kind==='create'?'Питання для двох: відповідай про себе і вгадуй відповіді партнера.':'Напиши своє ім\'я і починайте!';$('lgo').textContent=kind==='create'?'Створити гру':'Приєднатися';$('lgo').dataset.k=kind;setTimeout(()=>$('lname').focus(),50)}
+$('lform').addEventListener('submit',async e=>{e.preventDefault();const n=$('lname').value.trim().slice(0,20);if(!n){$('lname').focus();return}myName=n;ls.set('pm-name',n);$('lobby').hidden=true;
+  if($('lgo').dataset.k==='create'){const key=crypto.getRandomValues(new Uint8Array(16));room=rnd(10);bk='h';creating=true;history.replaceState(null,'','#'+bk+'.'+room+'.'+b64e(key));await setup(key)}else await setup(b64d(KEYSTR))});
+render();
+{const m=location.hash.match(/^#([he])\.([a-z0-9]{6,20})\.([A-Za-z0-9_-]{20,24})$/);if(m){bk=m[1];room=m[2];KEYSTR=m[3];if(myName)setup(b64d(KEYSTR));else showLobby('join')}else showLobby('create')}
+}
+</script>
+</body>
+</html>
