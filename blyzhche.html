@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ближче</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, teasing, warm — a party game for two hearts
+   IDEA: a night sky of little game cards, each round a different toy
+   PICTURE: one big round card that changes shape per mini-game, with a sync meter above
+   COLOUR and TYPE: midnight indigo ground, cream card, coral + violet accents, gold for sync; Alegreya + Alegreya Sans
+   LAYOUT: header, players + sync meter, round card, reactions, chat */
+:root{color-scheme:dark;--bg:#120f2a;--ink:#f7f1ff;--mute:#bdb3da;--card:#fffaf3;--cink:#24183a;--coral:#ff6f61;--vio:#8b5cf6;--acc:#ffd166;--line:#ecdff3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100svh;background:radial-gradient(90% 60% at 10% 0%,#2e1a5a 0%,transparent 60%),radial-gradient(80% 60% at 100% 100%,#3a1840 0%,transparent 60%),var(--bg);color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:620px;margin:0 auto;padding:14px 14px 30px;display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{font:700 32px/1.05 Alegreya,serif;margin:0}h1 span{color:var(--coral)}
+#conn{margin:0;font-size:14px;color:var(--mute)}#conn.err{color:#ffb4b4}
+[hidden]{display:none!important}
+#share{background:rgba(139,92,246,.12);border:1px dashed var(--vio);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+#link{font-size:13px;color:var(--mute);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+#tg{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:#2aa3e0;color:#fff;font-weight:700;text-decoration:none}
+button{font:700 16px "Alegreya Sans",sans-serif;min-height:46px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:#2a1e05;border-color:transparent}
+button:disabled{opacity:.45;cursor:default}
+.top{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.pl{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:8px 10px;display:flex;align-items:center;gap:7px}
+.pl .dot{flex:none;width:9px;height:9px;border-radius:50%;background:#6f6690}.pl .dot.on{background:#4ade80;box-shadow:0 0 8px #4ade80}
+.pl .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sync{text-align:center;min-width:86px}
+.sync b{display:block;font:700 26px/1 Alegreya,serif;color:var(--acc)}.sync small{font-size:13px;color:var(--mute)}
+.card{position:relative;background:var(--card);color:var(--cink);border-radius:24px;padding:20px 18px 18px;box-shadow:0 18px 40px rgba(0,0,0,.45);min-height:250px;display:flex;flex-direction:column;gap:14px}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#7d5a9a}
+.tag{padding:4px 11px;border-radius:999px;color:#fff;font-weight:700;white-space:nowrap}
+.card h2{font:700 clamp(23px,6vw,31px)/1.12 Alegreya,serif;margin:0;text-wrap:balance}
+.hint{font-weight:700;color:#6c5590;margin:0}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big2 button{min-height:96px;font:700 19px/1.2 Alegreya,serif;background:#fff;color:var(--cink);border:2px solid var(--line);padding:10px}
+.big2 button:active{transform:scale(.97)}
+.sel{border-color:var(--coral)!important;background:#fff0ec!important}
+.go{background:var(--coral);color:#fff;border:0}
+textarea,.inp{width:100%;font:16px/1.4 "Alegreya Sans",sans-serif;border-radius:14px;border:2px solid var(--line);padding:10px 12px;color:var(--cink);background:#fff}
+textarea{min-height:90px;resize:vertical}.inp{min-height:48px}
+.scale{display:flex;flex-direction:column;gap:6px}
+.scale input[type=range]{width:100%;accent-color:var(--coral);height:34px}
+.scale .val{font:700 40px/1 Alegreya,serif;text-align:center;color:var(--coral)}
+.scale .ends{display:flex;justify-content:space-between;font-size:13px;color:#7d6a93}
+.emogrid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.emogrid button{min-height:42px;padding:0;font-size:22px;background:#fff;border:1px solid var(--line)}
+.picked{font-size:38px;min-height:52px;text-align:center;letter-spacing:4px}
+.pad{position:relative;background:#fff;border:2px solid var(--line);border-radius:16px;aspect-ratio:1;touch-action:none;overflow:hidden}
+.pad canvas{position:absolute;inset:0;width:100%;height:100%}
+.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tools .sw{width:34px;height:34px;min-height:34px;border-radius:50%;padding:0;border:3px solid #fff;box-shadow:0 0 0 1px #d6c8e6}
+.tools .sw.on{box-shadow:0 0 0 3px var(--coral)}
+.tools .t{min-height:36px;padding:0 10px;font-size:14px;background:#f2e9f7;color:var(--cink);border:0}
+.stmts{display:grid;gap:8px}
+.stmt{display:flex;gap:8px;align-items:center}.stmt input[type=radio]{width:22px;height:22px;accent-color:var(--coral);flex:none}
+.pick3 button{width:100%;text-align:left;background:#fff;color:var(--cink);border:2px solid var(--line);min-height:54px;line-height:1.25;padding:8px 12px;font-weight:500}
+.wait{display:flex;align-items:center;gap:10px;color:#6c5590;font-weight:700}
+.wait i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--coral);animation:pulse 1s infinite alternate}
+@keyframes pulse{to{opacity:.2;transform:scale(.6)}}
+.badge{font-size:14px;font-weight:700;color:#178a4c}
+.rev{display:grid;gap:10px}
+.ans{background:#fff;border-radius:14px;padding:10px 12px;border:2px solid var(--line)}
+.ans b{display:block;font-size:14px;color:#7d5a9a}
+.ans .v{font:700 21px/1.2 Alegreya,serif;overflow-wrap:anywhere}
+.ans .v.em{font-size:36px;letter-spacing:3px}
+.ans img{width:100%;border-radius:10px;display:block;background:#fff}
+.ok{color:#178a4c;font-weight:700}.no{color:#b23a3a;font-weight:700}
+.verdict{font:700 23px/1.15 Alegreya,serif;text-align:center;color:#c2402f}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.prog{font-size:14px;color:var(--mute)}
+.react{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.react button{min-height:48px;width:56px;padding:0;font-size:24px;border-radius:16px}
+.react small{width:100%;text-align:center;color:var(--mute);font-size:13px}
+.fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:40}
+.fx span{position:absolute;bottom:-60px;animation:up 2.6s ease-out forwards}
+@keyframes up{to{transform:translateY(-115vh) rotate(25deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.fx span{animation-duration:.01s}.wait i{animation:none}}
+.chat{display:flex;flex-direction:column;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);border-radius:16px;overflow:hidden;height:300px}
+.chat h3{font:700 18px/1 Alegreya,serif;margin:0;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+#msgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.msg{max-width:82%;padding:6px 11px 4px;border-radius:14px 14px 14px 4px;background:rgba(255,255,255,.12);align-self:flex-start;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:#f7d36b;color:#2a1e05;border-radius:14px 14px 4px 14px}
+.msg .n{display:block;font-size:13px;font-weight:700;opacity:.75}.msg .tm{display:block;font-size:13px;opacity:.6;text-align:right}
+.msg.sys{align-self:center;background:none;color:var(--mute);font-size:14px;text-align:center}
+#cf{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(255,255,255,.08)}
+#ci{flex:1;font:16px "Alegreya Sans",sans-serif;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:var(--ink);padding:0 12px}
+#cf button{width:52px;padding:0;font-size:20px}
+.note{font-size:13px;color:var(--mute);margin:0}
+#lobby{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:radial-gradient(100% 70% at 30% 20%,rgba(60,30,110,.96),rgba(14,10,30,.97) 70%);padding:16px;overflow:auto}
+#lobby form{width:min(100%,400px);background:var(--card);color:var(--cink);border-radius:22px;padding:24px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+#lobby h2{font:700 32px/1.05 Alegreya,serif;margin:0 0 6px}#lobby p{margin:0 0 14px;color:#5f4f78}
+#lobby label{font-weight:700;font-size:14px}
+#lobby input{width:100%;font:16px "Alegreya Sans",sans-serif;min-height:46px;border-radius:12px;border:2px solid var(--line);padding:0 12px;margin:4px 0 16px;background:#fff;color:var(--cink)}
+#lgo{width:100%}
+.priv{font-size:13px;color:#776a8c;margin:12px 0 0!important}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header><h1>Ближ<span>че</span></h1><p id="conn"></p></header>
+  <div id="share" hidden><b>Надішли посилання своїй половинці — вона відкриє і приєднається:</b><span id="link"></span>
+    <div class="row"><button id="copy" class="pri">Копіювати</button><a id="tg" href="#">Надіслати в Telegram</a></div></div>
+  <div class="top"><div class="pl" id="plMe"><span class="dot on"></span><span class="nm">Ти</span></div>
+    <div class="sync"><b id="syncV">—</b><small>синхрон</small></div>
+    <div class="pl" id="plYou"><span class="dot"></span><span class="nm">Чекаємо…</span></div></div>
+  <section class="card" id="card" aria-live="polite"></section>
+  <div class="bar"><span class="prog" id="prog"></span><div class="row"><button id="skip">Пропустити</button><button id="restart">Почати знову</button></div></div>
+  <div class="react" aria-label="Надіслати реакцію"><button data-e="😘" aria-label="Поцілунок">😘</button><button data-e="🤗" aria-label="Обійми">🤗</button><button data-e="😂" aria-label="Сміх">😂</button><button data-e="🔥" aria-label="Вогонь">🔥</button><button data-e="❤️" aria-label="Серце">❤️</button><button data-e="🥺" aria-label="Мило">🥺</button><small>Натисни — і на екрані партнера полетять емодзі</small></div>
+  <section class="chat" aria-label="Чат"><h3>Чат</h3><div id="msgs"></div>
+    <form id="cf"><input id="ci" maxlength="500" placeholder="Напиши щось…" autocomplete="off" aria-label="Повідомлення"><button class="pri" aria-label="Надіслати">➤</button></form></section>
+  <p class="note">Синхрон росте, коли ваші відповіді збігаються або ви вгадуєте одне одного. Усе шифрується ключем із вашого посилання. <button id="newroom" style="min-height:32px;font-size:13px;padding:0 10px">Нова кімната</button></p>
+</main>
+<div class="fx" id="fx"></div>
+<div id="lobby" hidden><form id="lform"><h2 id="lt">Ближче</h2><p id="lp"></p>
+  <label for="lname">Ім'я</label><input id="lname" maxlength="20" autocomplete="nickname" placeholder="Як тебе звати?">
+  <button class="pri" id="lgo">Створити гру</button>
+  <p class="priv">Гра йде через безкоштовний публічний сервер повідомлень; усе шифрується, тож побачити можна тільки за вашим посиланням.</p></form></div>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>window.mqtt||document.write('<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+/* ================= ROUNDS ================= */
+const TYPES={
+ tot:{n:'Це чи те',c:'#ff6f61'},who:{n:'Хто з нас скоріше…',c:'#8b5cf6'},scale:{n:'Шкала 0–10',c:'#f59e0b'},sync:{n:'Телепатія',c:'#0ea5e9'},
+ emoji:{n:'Емодзі-відповідь',c:'#ec4899'},draw:{n:'Малюнок',c:'#10b981'},truth:{n:'Дві правди й вигадка',c:'#6366f1'},open:{n:'Уяви…',c:'#d946ef'},dare:{n:'Завдання',c:'#ef4444'}};
+const POOL={
+ tot:[['Вміти літати','Бути невидимим'],['Знати майбутнє','Змінити минуле'],['Жити в 1990-х','Жити в 2090-х'],['Говорити з тваринами','Знати всі мови світу'],
+   ['Бути відомим','Бути багатим'],['Дракончик-улюбленець','Кіт, що розмовляє'],['Вічне літо','Вічна зима'],['Поїздка в космос','Подорож на дно океану'],
+   ['Тиждень без телефону','Тиждень без солодкого'],['Сюрприз-вечірка','Тихий вечір удвох'],['День у минулому','День через 100 років'],['Завжди казати правду','Завжди мовчати'],
+   ['Жити в замку','Жити на яхті'],['Мати кнопку «пауза»','Мати кнопку «перемотати»']],
+ who:['проспить важливу подію','заплаче на мультику','потай з\'їсть останній шматок піци','заблукає навіть з навігатором','стане відомим','першим скаже «вибач»',
+   'купить щось непотрібне на розпродажі','виживе в зомбі-апокаліпсисі','заведе п\'ятьох котів','заговорить із незнайомцем у черзі','влаштує несподіваний сюрприз','засміється в найневідповідніший момент'],
+ scale:[['Наскільки ти романтик?','зовсім ні','безнадійно'],['Наскільки ти авантюрист?','диван — мій друг','хоч завтра в джунглі'],['Як сильно ти любиш обійми?','не чіпайте','обіймай вічно'],
+   ['Наскільки ти боїшся павуків?','гладжу їх','тікаю з дому'],['Наскільки ти пунктуальний(а)?','що таке годинник','на 15 хв раніше'],['Наскільки добре ти співаєш (чесно)?','сусіди плачуть','зірка'],
+   ['Наскільки ти зараз хочеш мене побачити?','і так добре','вже біжу'],['Наскільки ти ревнивий(а)?','взагалі ні','дуже']],
+ sync:['Тварина','Колір','Місто','Щось солодке','Слово, що описує нас','Перше слово до «ніч»','Пора року','Супергерой'],
+ emoji:['Опиши свій сьогоднішній день трьома емодзі','Наші стосунки — трьома емодзі','Твій ідеальний вікенд у трьох емодзі','Як ти виглядаєш о 7 ранку','Твій настрій прямо зараз','Яким я буду в старості'],
+ draw:['Намалюй мене','Намалюй наш ідеальний дім','Намалюй себе тваринкою','Намалюй наш найкращий спогад','Намалюй, що ти зараз відчуваєш'],
+ truth:['про своє дитинство','про школу чи універ','про свої таланти','про дивні випадки з життя'],
+ open:['Ми виграли квиток у будь-яку точку світу на завтра. Куди летимо?','Якби ми були героями фільму — якого жанру він був би і як називався?','Що б ти написав(ла) мені в листі, який я відкрию через 5 років?',
+   'Найбожевільніша ідея побачення, яку ти б наважився(лася) спробувати?','Якби ти міг(могла) на день помінятися зі мною тілами — що б зробив(ла) першим?','Який закон ти б запровадив(ла), якби став(ла) президентом на один день?'],
+ dare:['Надішли в Telegram своє найсмішніше фото з галереї','Запиши голосове, де співаєш 10 секунд улюбленої пісні','Сфоткай вид із твого вікна і надішли','Напишіть по черзі в чаті по 3 компліменти — без повторів','Зроби селфі з найдивнішою гримасою і надішли']
+};
+const PATTERN=['tot','who','scale','sync','emoji','tot','open','who','draw','truth','scale','tot','dare','sync','who','emoji','open','tot','draw','truth','scale','who','sync','dare','tot','open','draw','emoji'];
+function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296}}
+function makeDeck(seed){const r=rng(seed),bags={};for(const k in POOL){const a=POOL[k].map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}bags[k]=a}
+  return PATTERN.map(t=>{const b=bags[t];if(!b.length)return null;return{t,i:b.pop()}}).filter(Boolean)}
+let DECK=[],DECKSEED=0;const deck=()=>{if(DECKSEED!==S.seed){DECK=makeDeck(S.seed);DECKSEED=S.seed}return DECK};
+
+/* ================= NETWORK ================= */
+const BROKERS={h:'wss://broker.hivemq.com:8884/mqtt',e:'wss://broker.emqx.io:8084/mqtt'};
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const rnd=n=>{const a='abcdefghijkmnpqrstuvwxyz23456789',u=crypto.getRandomValues(new Uint8Array(n));return[...u].map(x=>a[x%a.length]).join('')};
+const b64e=u=>{let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64d=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+let CK=null;
+async function enc(o){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},CK,new TextEncoder().encode(JSON.stringify(o)))),out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return b64e(out)}
+async function dec(s){try{const u=b64d(s),pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},CK,u.slice(12));return JSON.parse(new TextDecoder().decode(pt))}catch(e){return null}}
+const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+const int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi?v:null;
+let me=ls.get('bz-id');if(!me){me=rnd(12);ls.set('bz-id',me)}
+let myName=(ls.get('bz-name')||'').slice(0,20),room=null,bk='h',TB='',client=null,creating=false,online=false,KEYSTR='';
+let S={p:[null,null],names:{},seed:0,idx:0,v:0},ans={},draws={},presence={},msgs=[];
+const partner=()=>S.p[0]===me?S.p[1]:S.p[1]===me?S.p[0]:null;
+const nameOf=id=>id===me?(myName||'Ти'):(S.names[id]||'Партнер');
+const conn=(s,err)=>{const c=$('conn');c.textContent=s;c.classList.toggle('err',!!err)};
+const pub=async(t,o,retain)=>{if(client&&online)client.publish(TB+t,await enc(o),{retain:!!retain,qos:1})};
+
+async function pubState(patch){S={...S,...patch,v:(S.v||0)+1};S.names={...S.names,[me]:myName};render();await pub('/s',S,true)}
+function onState(d){if((+d.v||0)<(S.v||0))return;
+  const p=Array.isArray(d.p)?[str(d.p[0],40)||null,str(d.p[1],40)||null]:[null,null],names={};if(d.names&&typeof d.names==='object')for(const[k,v]of Object.entries(d.names))names[str(k,40)]=str(v,20);
+  const newIdx=Math.max(0,+d.idx||0);if(newIdx!==S.idx||+d.seed!==S.seed)resetDraft();
+  S={p,names,seed:+d.seed||1,idx:newIdx,v:+d.v||0};
+  if(!S.p.includes(me)){const i=S.p.indexOf(null);if(i>=0){const np=[...S.p];np[i]=me;pubState({p:np});return}}
+  else if(S.names[me]!==myName){pubState({});return}
+  render()}
+let myAns={seed:0,a:{}};
+const ensure=()=>{if(myAns.seed!==S.seed)myAns={seed:S.seed,a:{}}};
+async function saveAns(rec){ensure();myAns.a[S.idx]=rec;ans[me]=myAns;render();await pub('/a/'+me,myAns,true)}
+function cleanRec(v){if(!v||typeof v!=='object')return null;const r={};
+  if(v.v!==undefined)r.v=typeof v.v==='string'?str(v.v,40):int(v.v,0,10);if(v.g!==undefined)r.g=int(v.g,0,10);
+  if(v.w!==undefined)r.w=str(v.w,40);if(v.e!==undefined)r.e=str(v.e,40);if(v.t!==undefined)r.t=str(v.t,600);
+  if(Array.isArray(v.st))r.st=v.st.slice(0,3).map(x=>str(x,200));if(v.lie!==undefined)r.lie=int(v.lie,0,2);if(v.d)r.d=1;if(v.done)r.done=1;return r}
+function onAns(id,d){if(!d||typeof d!=='object'||!d.a||typeof d.a!=='object')return;const a={};
+  for(const[k,v]of Object.entries(d.a)){if(!/^\d+$/.test(k))continue;const r=cleanRec(v);if(r)a[k]=r}
+  ans[id]={seed:+d.seed||0,a};if(id===me&&myAns.seed!==ans[id].seed&&+d.seed===S.seed)myAns=ans[id];render()}
+function onDraw(id,d){if(!d||typeof d!=='object')return;const img=str(d.img,200000);if(!img.startsWith('data:image/jpeg;base64,'))return;draws[id]={seed:+d.seed||0,idx:+d.idx,img};render()}
+const rec=(id,i)=>{const a=ans[id];return a&&a.seed===S.seed?a.a[i]:null};
+
+/* ================= SCORING ================= */
+const norm=s=>(s||'').toLowerCase().replace(/ё/g,'е').replace(/[ʼ'’`]/g,'').replace(/[^a-zа-яіїєґ0-9]/gi,'').trim();
+function roundPts(t,a,b,i){const q=deck()[i];
+  if(t==='tot'||t==='who')return[a.v===b.v?1:0,1];
+  if(t==='scale'){let p=0;if(a.g!=null&&b.v!=null&&Math.abs(a.g-b.v)<=1)p++;if(b.g!=null&&a.v!=null&&Math.abs(b.g-a.v)<=1)p++;return[p,2]}
+  if(t==='sync')return[norm(a.w)&&norm(a.w)===norm(b.w)?3:0,3];
+  if(t==='truth'){const author=S.p[i%2],au=author===me?a:b,gu=author===me?b:a;return[au&&gu&&au.lie===gu.g?2:0,2]}
+  return[0,0]}
+function sync(){const p=partner(),d=deck();let pts=0,max=0;if(!p)return null;
+  for(let i=0;i<=Math.min(S.idx,d.length-1);i++){const a=rec(me,i),b=rec(p,i);if(!a||!b)continue;const[x,m]=roundPts(d[i].t,a,b,i);pts+=x;max+=m}
+  return max?Math.round(pts/max*100):null}
+
+/* ================= UI HELPERS ================= */
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function waitEl(t){const w=el('div','wait');w.append(el('i'),el('span',null,t));return w}
+function fly(list,n=18,size=30){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const fx=$('fx');for(let i=0;i<n;i++){const s=el('span',null,list[i%list.length]);s.style.left=Math.random()*94+'%';s.style.fontSize=(size*.7+Math.random()*size*.7)+'px';s.style.animationDelay=Math.random()*.7+'s';fx.append(s);setTimeout(()=>s.remove(),3500)}}
+let draft={},draftKey='',revealed='';
+function resetDraft(){draft={};draftKey=''}
+function ansBox(title,valNode){const x=el('div','ans');x.append(el('b',null,title));x.append(valNode);return x}
+const vEl=(t,cls)=>el('div','v'+(cls?' '+cls:''),t);
+
+/* ================= RENDER ================= */
+function render(force){
+  const p=partner(),sv=sync();
+  $('plMe').querySelector('.nm').textContent=(myName||'Ти')+' (ти)';
+  $('plYou').querySelector('.nm').textContent=p?nameOf(p):'Чекаємо…';$('plYou').querySelector('.dot').classList.toggle('on',!!p&&!!presence[p]);
+  $('syncV').textContent=sv==null?'—':sv+'%';
+  $('share').hidden=!room||!!(S.p[0]&&S.p[1]);
+  const card=$('card');const key=S.seed+':'+S.idx;if(draftKey!==key){draft={};draftKey=key}
+  const d=deck(),q=d[S.idx];$('prog').textContent=room&&q?`Раунд ${S.idx+1} з ${d.length}`:'';
+  $('skip').disabled=$('restart').disabled=!room||!S.p.includes(me);
+  if(!room){card.innerHTML='';return}
+  if(!q){card.innerHTML='';const pct=sv||0;const m=el('div','meta');m.append(Object.assign(el('span','tag','Фінал'),{style:'background:#ffd166;color:#2a1e05'}));card.append(m);
+    card.append(el('h2',null,`Ваш синхрон — ${pct}%`));card.append(el('p','hint',pct>=75?'Ви телепати 🔮 Читаєте одне одного без слів.':pct>=50?'Одна хвиля 🌊 Ви дуже схожі, але ще є що відкрити.':'Протилежності притягуються 🧲 Скільки ще цікавого попереду!'));
+    const b=el('button','go','Зіграти ще раз (нові раунди)');b.onclick=restart;card.append(b);return}
+  if(!force&&card.dataset.key===key&&card.dataset.stage==='input'&&p&&!rec(me,S.idx)){updateBadges();return}
+  card.dataset.key=key;card.dataset.stage='';card.innerHTML='';
+  const T=TYPES[q.t],m=el('div','meta'),tag=el('span','tag',T.n);tag.style.background=T.c;m.append(tag);
+  const pts={tot:'+1 якщо збіг',who:'+1 якщо збіг',scale:'+1 за кожне вгадування',sync:'+3 за однакове слово',truth:'+2 якщо вгадано'}[q.t];m.append(el('span','pts',pts||'для душі ✨'));card.append(m);
+  if(!p){card.append(el('h2',null,title(q)));card.append(waitEl('Чекаємо, поки другий гравець відкриє посилання…'));return}
+  const mine=rec(me,S.idx),theirs=rec(p,S.idx);
+  if(q.t==='truth'){renderTruth(card,q,p,mine,theirs);return}
+  card.append(el('h2',null,title(q)));
+  if(!mine){renderInput(card,q,p,theirs);return}
+  if(!theirs||(q.t==='draw'&&!drawOf(p))){card.append(waitEl(`Твоя відповідь збережена. Чекаємо на ${nameOf(p)}…`));return}
+  renderReveal(card,q,p,mine,theirs)}
+function updateBadges(){const b=document.querySelector('#card .badge'),p=partner();if(b&&p)b.textContent=rec(p,S.idx)?`${nameOf(p)} уже відповів(ла) ✓ — твоя черга`:''}
+function title(q){const P=POOL[q.t][q.i];
+  if(q.t==='tot')return'Що обереш?';if(q.t==='who')return'Хто з нас скоріше '+P+'?';if(q.t==='scale')return P[0];if(q.t==='sync')return'Тема: «'+P+'». Напишіть одне слово — і подивимось, чи співпаде!';
+  if(q.t==='truth')return'Дві правди й одна вигадка '+P;return P}
+function partnerBadge(card,p,theirs){const b=el('div','badge',theirs?`${nameOf(p)} уже відповів(ла) ✓ — твоя черга`:'');card.append(b)}
+function drawOf(id){const d=draws[id];return d&&d.seed===S.seed&&d.idx===S.idx?d.img:null}
+
+function renderInput(card,q,p,theirs){const P=POOL[q.t][q.i];card.dataset.stage='input';
+  if(q.t==='tot'){const g=el('div','duo big2');P.forEach((t,i)=>{const b=el('button',null,t);b.onclick=()=>saveAns({v:i});g.append(b)});card.append(g)}
+  else if(q.t==='who'){const g=el('div','duo big2');[[me,'Я 🙋'],[p,nameOf(p)+' 👉']].forEach(([id,t])=>{const b=el('button',null,t);b.onclick=()=>saveAns({v:id});g.append(b)});card.append(g)}
+  else if(q.t==='scale'){const step=draft.s==null?0:1;card.append(el('p','hint',step?`2/2 · А як оцінить себе ${nameOf(p)}?`:'1/2 · Оціни себе чесно'));
+    const sc=el('div','scale'),v=el('div','val',String(draft.cur??5)),r=el('input');r.type='range';r.min=0;r.max=10;r.step=1;r.value=draft.cur??5;r.setAttribute('aria-label','Оцінка від 0 до 10');
+    r.oninput=()=>{draft.cur=+r.value;v.textContent=r.value};const ends=el('div','ends');ends.append(el('span',null,'0 · '+P[1]),el('span',null,'10 · '+P[2]));sc.append(v,r,ends);card.append(sc);
+    const b=el('button','go',step?'Готово':'Далі →');b.onclick=()=>{const val=draft.cur??5;if(!step){draft.s=val;draft.cur=5;render(true)}else saveAns({v:draft.s,g:val})};card.append(b);
+    if(step){const bk=el('button',null,'← Змінити свою оцінку');bk.onclick=()=>{draft.cur=draft.s;draft.s=null;render(true)};card.append(bk)}}
+  else if(q.t==='sync'){const i=el('input','inp');i.maxLength=30;i.placeholder='Одне слово…';i.value=draft.w||'';i.autocomplete='off';const b=el('button','go','Відправити');b.disabled=!norm(i.value);
+    i.oninput=()=>{draft.w=i.value;b.disabled=!norm(i.value)};i.onkeydown=e=>{if(e.key==='Enter'&&norm(i.value)){e.preventDefault();b.click()}};b.onclick=()=>saveAns({w:i.value.trim().split(/\s+/)[0].slice(0,30)});card.append(i,b)}
+  else if(q.t==='emoji'){const pk=el('div','picked',draft.e||'· · ·');const E='😀😂🥰😍😘😎🤔😴🥱😭😡🤯🥳😇🤪🙈💩👻🐱🐶🦄🐸🍕🍷☕🍫🌙☀️🌧️🔥❤️💔💤🎮🎬🎵📚🏖️🏔️🚀💸🛏️👑🌈🌹🍀🍑';
+    const g=el('div','emogrid');for(const ch of Array.from(E.matchAll(/\p{Extended_Pictographic}️?/gu),m=>m[0])){const b=el('button',null,ch);b.onclick=()=>{const cur=Array.from((draft.e||'').matchAll(/\p{Extended_Pictographic}️?/gu),m=>m[0]);if(cur.length<3){cur.push(ch);draft.e=cur.join('');pk.textContent=draft.e;go.disabled=cur.length<1}};g.append(b)}
+    const row=el('div','row'),cl=el('button',null,'Стерти'),go=el('button','go','Відправити');go.disabled=!draft.e;cl.onclick=()=>{draft.e='';pk.textContent='· · ·';go.disabled=true};go.onclick=()=>saveAns({e:draft.e});row.append(cl,go);card.append(pk,g,row)}
+  else if(q.t==='draw'){renderPad(card)}
+  else if(q.t==='open'){const ta=el('textarea');ta.maxLength=600;ta.placeholder='Пиши, що спадає на думку…';ta.value=draft.t||'';const b=el('button','go','Відправити');b.disabled=!ta.value.trim();ta.oninput=()=>{draft.t=ta.value;b.disabled=!ta.value.trim()};b.onclick=()=>saveAns({t:ta.value.trim()});card.append(ta,b)}
+  else if(q.t==='dare'){card.append(el('p','hint','Виконайте обоє — фото й голосові кидайте в Telegram, а тут натисніть кнопку.'));const b=el('button','go','Я виконав(ла) ✅');b.onclick=()=>saveAns({done:1});card.append(b)}
+  partnerBadge(card,p,theirs)}
+
+function renderReveal(card,q,p,a,b){const P=POOL[q.t][q.i],rv=el('div','rev');let verdict='',party=false;
+  if(q.t==='tot'){for(const[id,r]of[[me,a],[p,b]])rv.append(ansBox(nameOf(id),vEl(P[r.v]??'—')));verdict=a.v===b.v?'Збіг! Ви однакові ✨':'Різні смаки — теж цікаво 😄';party=a.v===b.v}
+  else if(q.t==='who'){for(const[id,r]of[[me,a],[p,b]])rv.append(ansBox(nameOf(id)+' вважає',vEl(r.v===me?(id===me?'Я (сама/сам)':nameOf(me)):r.v===p?(id===p?'Себе':nameOf(p)):'—')));verdict=a.v===b.v?'Ви одностайні! 🤝':'Ось і дискусія для чату 😏';party=a.v===b.v}
+  else if(q.t==='scale'){for(const[id,r,o]of[[me,a,b],[p,b,a]]){const box=ansBox(nameOf(id),vEl(`оцінка себе: ${r.v??'—'}/10`));const ok=r.g!=null&&o.v!=null&&Math.abs(r.g-o.v)<=1,g=el('div');g.append(document.createTextNode(`вгадувала: ${r.g??'—'} — `),el('span',ok?'ok':'no',ok?'влучно ✓':'мимо ✗'));box.append(g);rv.append(box)}
+    const both=Math.abs(a.g-b.v)<=1&&Math.abs(b.g-a.v)<=1;verdict=both?'Ви знаєте одне одного напам\'ять 💞':'Є що обговорити 😉';party=both}
+  else if(q.t==='sync'){for(const[id,r]of[[me,a],[p,b]])rv.append(ansBox(nameOf(id),vEl(r.w||'—')));const ok=norm(a.w)&&norm(a.w)===norm(b.w);verdict=ok?'ТЕЛЕПАТІЯ! 🔮 +3':'Майже… спробуйте наступного разу 🙃';party=ok}
+  else if(q.t==='emoji'){for(const[id,r]of[[me,a],[p,b]])rv.append(ansBox(nameOf(id),vEl(r.e||'—','em')));verdict='Розшифруйте одне одному в чаті 😄'}
+  else if(q.t==='draw'){rv.classList.add('duo');for(const id of[me,p]){const img=el('img');img.alt='Малюнок: '+nameOf(id);img.src=drawOf(id)||'';rv.append(ansBox(nameOf(id),img))}verdict='Шедеври! 🎨'}
+  else if(q.t==='open'){for(const[id,r]of[[me,a],[p,b]])rv.append(ansBox(nameOf(id),vEl(r.t||'—')))}
+  else if(q.t==='dare'){rv.append(ansBox('Обоє',vEl('Виконано ✅✅')));verdict='Красунчики! 🔥';party=true}
+  card.append(rv);if(verdict)card.append(el('div','verdict',verdict));
+  const key=S.seed+':'+S.idx;if(revealed!==key){revealed=key;if(party)fly(['💖','✨','💞','🎉'],22)}
+  const nb=el('button','go','Наступний раунд →');nb.onclick=()=>pubState({idx:S.idx+1});card.append(nb)}
+
+function renderTruth(card,q,p,mine,theirs){const author=S.p[S.idx%2],iAm=author===me,au=iAm?mine:theirs,gu=iAm?theirs:mine;
+  card.append(el('h2',null,au?'Дві правди й вигадка '+POOL.truth[q.i]:iAm?'Напиши дві правди й одну вигадку '+POOL.truth[q.i]:`${nameOf(author)} пише дві правди й вигадку ${POOL.truth[q.i]}`));
+  if(!au){if(!iAm){card.append(waitEl(`${nameOf(author)} вигадує… Готуйся викрити її 🕵️`));return}
+    card.dataset.stage='input';card.append(el('p','hint','Познач кружечком, яке твердження — вигадка.'));const box=el('div','stmts');draft.st=draft.st||['','',''];
+    for(let k=0;k<3;k++){const row=el('label','stmt'),r=el('input');r.type='radio';r.name='lie';r.checked=draft.lie===k;r.onchange=()=>{draft.lie=k;chk()};r.setAttribute('aria-label','Вигадка: твердження '+(k+1));
+      const i=el('input','inp');i.maxLength=200;i.placeholder='Твердження '+(k+1);i.value=draft.st[k];i.oninput=()=>{draft.st[k]=i.value;chk()};row.append(r,i);box.append(row)}
+    const b=el('button','go','Готово');const chk=()=>{b.disabled=!(draft.st.every(s=>s.trim())&&draft.lie!=null)};chk();b.onclick=()=>saveAns({st:draft.st.map(s=>s.trim()),lie:draft.lie});card.append(box,b);return}
+  if(!gu){if(iAm){card.append(waitEl(`${nameOf(p)} думає, де вигадка… 🤫`));return}
+    card.append(el('p','hint','Яке з цього — вигадка?'));const box=el('div','stmts pick3');au.st.forEach((s,k)=>{const b=el('button',null,s);b.onclick=()=>saveAns({g:k});box.append(b)});card.append(box);return}
+  const rv=el('div','rev');au.st.forEach((s,k)=>{const box=ansBox(k===au.lie?'Вигадка 🤥':'Правда ✓',vEl(s));if(k===gu.g)box.append(el('div',k===au.lie?'ok':'no',(iAm?nameOf(p):'Ти')+' вказав(ла) сюди'));rv.append(box)});card.append(rv);
+  const ok=gu.g===au.lie;card.append(el('div','verdict',ok?'Викрито! 🕵️ +2':`${nameOf(author)} — майстер(ка) обману 😈`));
+  const key=S.seed+':'+S.idx;if(revealed!==key){revealed=key;if(ok)fly(['🕵️','✨','💖'],16)}
+  const nb=el('button','go','Наступний раунд →');nb.onclick=()=>pubState({idx:S.idx+1});card.append(nb)}
+
+/* ================= DRAW PAD ================= */
+function renderPad(card){const pad=el('div','pad'),cv=el('canvas');pad.append(cv);const W=480;cv.width=W;cv.height=W;const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,W);c.lineCap='round';c.lineJoin='round';
+  if(draft.img){const im=new Image();im.onload=()=>c.drawImage(im,0,0,W,W);im.src=draft.img}
+  let col='#24183a',sz=6,down=false,lx=0,ly=0;const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*W/r.height]};
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);down=true;[lx,ly]=pos(e);c.beginPath();c.fillStyle=col;c.arc(lx,ly,sz/2,0,7);c.fill()});
+  cv.addEventListener('pointermove',e=>{if(!down)return;const[x,y]=pos(e);c.strokeStyle=col;c.lineWidth=sz;c.beginPath();c.moveTo(lx,ly);c.lineTo(x,y);c.stroke();lx=x;ly=y});
+  const up=()=>{if(down){down=false;draft.img=cv.toDataURL('image/png')}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  const tools=el('div','tools');['#24183a','#ff6f61','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ec4899'].forEach((cc,i)=>{const b=el('button','sw'+(i===0?' on':''));b.style.background=cc;b.setAttribute('aria-label','Колір '+(i+1));b.onclick=()=>{col=cc;sz=6;tools.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===b))};tools.append(b)});
+  const er=el('button','t','Гумка');er.onclick=()=>{col='#fff';sz=22;tools.querySelectorAll('.sw').forEach(x=>x.classList.remove('on'))};
+  const th=el('button','t','Товстіше');th.onclick=()=>{sz=sz>=16?6:sz+5};
+  const cl=el('button','t','Очистити');cl.onclick=()=>{c.fillStyle='#fff';c.fillRect(0,0,W,W);draft.img=null};tools.append(er,th,cl);
+  const go=el('button','go','Показати малюнок');go.onclick=async()=>{const sm=document.createElement('canvas');sm.width=sm.height=360;sm.getContext('2d').drawImage(cv,0,0,360,360);const img=sm.toDataURL('image/jpeg',.6);
+    draws[me]={seed:S.seed,idx:S.idx,img};await pub('/d/'+me,{seed:S.seed,idx:S.idx,img},true);saveAns({d:1})};
+  card.append(pad,tools,go)}
+
+/* ================= CONTROLS ================= */
+function restart(){myAns={seed:0,a:{}};resetDraft();pubState({seed:Math.floor(Math.random()*2**31)+1,idx:0})}
+$('skip').onclick=()=>pubState({idx:S.idx+1});
+let armed=false;$('restart').onclick=()=>{const b=$('restart');if(!armed){armed=true;b.textContent='Точно?';setTimeout(()=>{armed=false;b.textContent='Почати знову'},3000);return}armed=false;b.textContent='Почати знову';restart()};
+const REACT=['😘','🤗','😂','🔥','❤️','🥺'];
+for(const b of document.querySelectorAll('.react button'))b.onclick=()=>{fly([b.dataset.e],5,22);pub('/x',{k:'r',e:b.dataset.e,id:me})};
+function onX(d){if(!d||d.id===me)return;if(d.k==='r'&&REACT.includes(d.e)){fly([d.e],20,38);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}}
+
+/* ================= CHAT ================= */
+function addMsgs(arr){let added=false;for(const m of arr){if(!m||typeof m!=='object')continue;const id=str(m.id,20),text=str(m.text,500);if(!id||!text||msgs.some(x=>x.id===id))continue;msgs.push({id,uid:str(m.uid,40),n:str(m.n,20),text,t:+m.t||0});added=true}
+  if(!added)return;msgs.sort((a,b)=>a.t-b.t);msgs=msgs.slice(-200);ls.set('bz-chat-'+room,JSON.stringify(msgs));renderChat()}
+async function sendMsg(text){const m={id:rnd(10),uid:me,n:myName,text,t:Date.now()};addMsgs([m]);await pub('/c',m);await pub('/log',{m:msgs.slice(-60)},true)}
+function renderChat(){const box=$('msgs'),atB=box.scrollHeight-box.scrollTop-box.clientHeight<60;box.innerHTML='';
+  if(!msgs.length)box.append(el('div','msg sys','Тут обговорюйте відповіді й кидайтеся компліментами 💬'));
+  for(const m of msgs){const e=el('div','msg'+(m.uid===me?' me':''));if(m.uid!==me)e.append(el('span','n',m.n||'Партнер'));e.append(document.createTextNode(m.text));const d=new Date(m.t);e.append(el('span','tm',isNaN(d)?'':d.toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})));box.append(e)}
+  if(atB||msgs.length&&msgs[msgs.length-1].uid===me)box.scrollTop=box.scrollHeight}
+$('cf').addEventListener('submit',e=>{e.preventDefault();const i=$('ci'),s=i.value.trim().slice(0,500);if(!s||!room)return;i.value='';sendMsg(s)});
+
+/* ================= CONNECT ================= */
+async function setup(raw){
+  if(!window.crypto||!crypto.subtle){conn('Цей браузер не підтримує шифрування — відкрий у Chrome або Safari.',true);return}
+  CK=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);TB='bz-ua/'+room;
+  $('link').textContent=location.href;$('tg').href='https://t.me/share/url?url='+encodeURIComponent(location.href)+'&text='+encodeURIComponent('Зіграймо в «Ближче»? 💞');
+  try{msgs=JSON.parse(ls.get('bz-chat-'+room)||'[]').filter(m=>m&&m.id&&m.text)}catch(e){msgs=[]}renderChat();
+  if(creating)S={p:[me,null],names:{[me]:myName},seed:Math.floor(Math.random()*2**31)+1,idx:0,v:0};
+  render();
+  if(typeof mqtt==='undefined'){conn('Не вдалося завантажити модуль зв\'язку — перевір інтернет і онови сторінку.',true);return}
+  conn('Підключаюсь…');
+  client=mqtt.connect(BROKERS[bk],{clientId:'bz_'+me.slice(0,6)+'_'+rnd(6),clean:true,reconnectPeriod:3000,connectTimeout:10000,keepalive:30,will:{topic:TB+'/p/'+me,payload:'0',retain:true,qos:0}});
+  client.on('connect',()=>{online=true;conn('Онлайн ✓ · зашифровано');client.subscribe([TB+'/s',TB+'/a/+',TB+'/d/+',TB+'/x',TB+'/c',TB+'/log',TB+'/p/+'],{qos:1});client.publish(TB+'/p/'+me,'1',{retain:true,qos:0});
+    if(creating){creating=false;pubState({})}render()});
+  client.on('reconnect',()=>{online=false;conn('Перепідключення…',true)});client.on('offline',()=>{online=false;conn('Немає зв\'язку — чекаю інтернет…',true)});client.on('error',()=>{});
+  client.on('message',async(topic,payload)=>{const s=String(payload);
+    if(topic.startsWith(TB+'/p/')){presence[topic.slice(TB.length+3)]=s==='1';render();return}
+    const d=await dec(s);if(!d)return;
+    if(topic===TB+'/s')onState(d);else if(topic.startsWith(TB+'/a/'))onAns(topic.slice(TB.length+3),d);else if(topic.startsWith(TB+'/d/'))onDraw(topic.slice(TB.length+3),d);
+    else if(topic===TB+'/x')onX(d);else if(topic===TB+'/c')addMsgs([d]);else if(topic===TB+'/log'&&Array.isArray(d.m))addMsgs(d.m)});
+  setTimeout(()=>{if(!online)conn('Не вдається підключитися — перевір інтернет або спробуй пізніше.',true)},12000)}
+$('copy').onclick=async()=>{const b=$('copy');try{await navigator.clipboard.writeText(location.href);b.textContent='Скопійовано ✓'}catch(e){const r=document.createRange();r.selectNodeContents($('link'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Виділено — скопіюй'}setTimeout(()=>b.textContent='Копіювати',2500)};
+$('newroom').onclick=()=>{location.href=location.pathname};
+addEventListener('hashchange',()=>location.reload());
+function showLobby(kind){$('lobby').hidden=false;$('lname').value=myName;$('lt').textContent=kind==='create'?'Ближче':'Тебе запросили 💞';
+  $('lp').textContent=kind==='create'?'28 раундів: «Це чи те», «Хто з нас», телепатія, малюнки, «Дві правди й вигадка», завдання та інше.':'Напиши своє ім\'я — і поїхали!';$('lgo').textContent=kind==='create'?'Створити гру':'Приєднатися';$('lgo').dataset.k=kind;setTimeout(()=>$('lname').focus(),50)}
+$('lform').addEventListener('submit',async e=>{e.preventDefault();const n=$('lname').value.trim().slice(0,20);if(!n){$('lname').focus();return}myName=n;ls.set('bz-name',n);$('lobby').hidden=true;
+  if($('lgo').dataset.k==='create'){const key=crypto.getRandomValues(new Uint8Array(16));room=rnd(10);bk='h';creating=true;history.replaceState(null,'','#'+bk+'.'+room+'.'+b64e(key));await setup(key)}else await setup(b64d(KEYSTR))});
+render();
+{const m=location.hash.match(/^#([he])\.([a-z0-9]{6,20})\.([A-Za-z0-9_-]{20,24})$/);if(m){bk=m[1];room=m[2];KEYSTR=m[3];if(myName)setup(b64d(KEYSTR));else showLobby('join')}else showLobby('create')}
+}
+</script>
+</body>
+</html>
