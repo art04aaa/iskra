@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Глибина</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,700;1,500&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, tender, slow — candlelight conversation for two
+   IDEA: diving deeper, one question at a time; the background darkens with depth
+   PICTURE: a single glowing question card floating in deep water, depth gauge beside
+   COLOUR and TYPE: sea-night blue deepening to ink, warm candle-cream card, soft rose accent; Alegreya + Alegreya Sans
+   LAYOUT: header, depth bar + players, card, reactions, chat */
+:root{color-scheme:dark;--d:0;--ink:#f3eef8;--mute:#aeb3cf;--card:#fff9f1;--cink:#22182c;--rose:#e8648f;--acc:#ffd38a;--line:#eedfe4}
+*{box-sizing:border-box;min-width:0}
+html{background:#0b0e24}
+body{margin:0;min-height:100svh;color:var(--ink);font:16px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;
+  background:radial-gradient(70% 45% at 50% 0%,rgba(120,170,255,calc(.28 - var(--d)*.25)),transparent 70%),linear-gradient(180deg,hsl(220 55% calc(22% - var(--d)*14%)),hsl(235 50% calc(12% - var(--d)*8%)));background-attachment:fixed;transition:background .8s}
+.wrap{max-width:620px;margin:0 auto;padding:14px 14px 30px;display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h1{font:700 32px/1.05 Alegreya,serif;margin:0;letter-spacing:.5px}
+#conn{margin:0;font-size:14px;color:var(--mute)}#conn.err{color:#ffb4b4}
+[hidden]{display:none!important}
+#share{background:rgba(232,100,143,.1);border:1px dashed var(--rose);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+#link{font-size:13px;color:var(--mute);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+#tg{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:#2aa3e0;color:#fff;font-weight:700;text-decoration:none}
+button{font:700 16px "Alegreya Sans",sans-serif;min-height:46px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:#2a1e05;border-color:transparent}
+button:disabled{opacity:.45;cursor:default}
+.top{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pl{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:8px 12px;display:flex;align-items:center;gap:8px}
+.pl .dot{flex:none;width:9px;height:9px;border-radius:50%;background:#6c7090}.pl .dot.on{background:#4ade80;box-shadow:0 0 8px #4ade80}
+.pl .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.depth{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute)}
+.depth .track{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.depth .fill{height:100%;width:0;background:linear-gradient(90deg,#7fb4ff,var(--rose));border-radius:99px;transition:width .6s}
+.card{position:relative;background:var(--card);color:var(--cink);border-radius:24px;padding:22px 20px 20px;box-shadow:0 0 0 1px rgba(255,255,255,.04),0 20px 50px rgba(0,0,0,.5),0 0 60px rgba(255,211,138,.08);min-height:240px;display:flex;flex-direction:column;gap:14px}
+.meta{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;color:#8a6a86}
+.card h2{font:italic 500 clamp(24px,6.2vw,32px)/1.2 Alegreya,serif;margin:0;text-wrap:balance}
+.hint{margin:0;color:#6d5a72;font-weight:500}
+textarea{width:100%;min-height:120px;font:17px/1.45 "Alegreya Sans",sans-serif;border-radius:16px;border:2px solid var(--line);padding:12px 14px;resize:vertical;color:var(--cink);background:#fff}
+.go{background:var(--rose);color:#fff;border:0}
+.soft{background:#f4ecef;color:#6d5a72;border:0}
+.wait{display:flex;align-items:center;gap:10px;color:#6d5a72;font-weight:700}
+.wait i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--rose);animation:pulse 1.2s infinite alternate}
+@keyframes pulse{to{opacity:.2;transform:scale(.6)}}
+.badge{font-size:14px;font-weight:700;color:#2f8a5c;min-height:1em}
+.ans{background:#fff;border-radius:16px;padding:12px 14px;border:2px solid var(--line)}
+.ans b{display:block;font-size:14px;color:#8a6a86;margin-bottom:2px}
+.ans .v{font:500 19px/1.4 "Alegreya Sans",sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.ans .v.pass{color:#8a6a86;font-style:italic}
+.ans .rx{margin-top:6px;font-size:14px;color:#a0457a;font-weight:700}
+.rxbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.rxbar span{font-size:13px;color:#8a6a86;font-weight:700;margin-right:2px}
+.rxbar button{min-height:38px;width:46px;padding:0;font-size:20px;background:#fdf1f4;border:1px solid var(--line);border-radius:12px}
+.rxbar button.on{background:#ffd6e3;border-color:var(--rose)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.prog{font-size:14px;color:var(--mute)}
+.react{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.react button{min-height:48px;width:56px;padding:0;font-size:24px;border-radius:16px}
+.react small{width:100%;text-align:center;color:var(--mute);font-size:13px}
+.fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:40}
+.fx span{position:absolute;bottom:-60px;animation:up 3s ease-out forwards}
+@keyframes up{to{transform:translateY(-115vh);opacity:0}}
+@media(prefers-reduced-motion:reduce){.fx span{animation-duration:.01s}.wait i{animation:none}body{transition:none}}
+.book{display:grid;gap:12px;max-height:60vh;overflow:auto;padding-right:4px}
+.book .it{border-bottom:1px solid var(--line);padding-bottom:10px}
+.book .it h3{font:italic 500 18px/1.25 Alegreya,serif;margin:0 0 6px}
+.book .it p{margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere}.book .it p b{color:#8a6a86}
+.chat{display:flex;flex-direction:column;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);border-radius:16px;overflow:hidden;height:300px}
+.chat h3{font:700 18px/1 Alegreya,serif;margin:0;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+#msgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.msg{max-width:82%;padding:6px 11px 4px;border-radius:14px 14px 14px 4px;background:rgba(255,255,255,.12);align-self:flex-start;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:#f7d38a;color:#2a1e05;border-radius:14px 14px 4px 14px}
+.msg .n{display:block;font-size:13px;font-weight:700;opacity:.75}.msg .tm{display:block;font-size:13px;opacity:.6;text-align:right}
+.msg.sys{align-self:center;background:none;color:var(--mute);font-size:14px;text-align:center}
+#cf{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(255,255,255,.08)}
+#ci{flex:1;font:16px "Alegreya Sans",sans-serif;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:var(--ink);padding:0 12px}
+#cf button{width:52px;padding:0;font-size:20px}
+.note{font-size:13px;color:var(--mute);margin:0}
+#lobby{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:radial-gradient(90% 60% at 50% 10%,rgba(40,70,140,.95),rgba(8,10,28,.98) 70%);padding:16px;overflow:auto}
+#lobby form{width:min(100%,420px);background:var(--card);color:var(--cink);border-radius:22px;padding:24px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+#lobby h2{font:700 32px/1.05 Alegreya,serif;margin:0 0 6px}#lobby p{margin:0 0 14px;color:#5f5070}
+#lobby label{font-weight:700;font-size:14px}
+#lobby input{width:100%;font:16px "Alegreya Sans",sans-serif;min-height:46px;border-radius:12px;border:2px solid var(--line);padding:0 12px;margin:4px 0 14px;background:#fff;color:var(--cink)}
+.gsel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 16px}
+.gsel button{background:#f4ecef;color:var(--cink);border:2px solid transparent}
+.gsel button[aria-pressed=true]{border-color:var(--rose);background:#ffe3ec}
+.rules{font-size:14px;color:#5f5070;background:#f6eff3;border-radius:12px;padding:10px 12px;margin:0 0 14px!important}
+#lgo{width:100%}
+.priv{font-size:13px;color:#7a6c86;margin:12px 0 0!important}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header><h1>Глибина</h1><p id="conn"></p></header>
+  <div id="share" hidden><b>Надішли посилання своїй половинці — вона відкриє і приєднається:</b><span id="link"></span>
+    <div class="row"><button id="copy" class="pri">Копіювати</button><a id="tg" href="#">Надіслати в Telegram</a></div></div>
+  <div class="top"><div class="pl" id="plMe"><span class="dot on"></span><span class="nm">Ти</span></div><div class="pl" id="plYou"><span class="dot"></span><span class="nm">Чекаємо…</span></div></div>
+  <div class="depth"><span id="depthT">Глибина 0 м</span><div class="track"><div class="fill" id="depthF"></div></div></div>
+  <section class="card" id="card" aria-live="polite"></section>
+  <div class="bar"><span class="prog" id="prog"></span><div class="row"><button id="skip">Пропустити питання</button><button id="restart">Почати знову</button></div></div>
+  <div class="react" aria-label="Надіслати реакцію"><button data-e="❤️" aria-label="Серце">❤️</button><button data-e="🤗" aria-label="Обійми">🤗</button><button data-e="🥺" aria-label="Зворушено">🥺</button><button data-e="😘" aria-label="Поцілунок">😘</button><button data-e="🙏" aria-label="Дякую">🙏</button><small>Натисни — і на екрані партнера спливуть емодзі</small></div>
+  <section class="chat" aria-label="Чат"><h3>Чат</h3><div id="msgs"></div>
+    <form id="cf"><input id="ci" maxlength="500" placeholder="Напиши щось…" autocomplete="off" aria-label="Повідомлення"><button class="pri" aria-label="Надіслати">➤</button></form></section>
+  <p class="note">Відповідайте чесно — і не поспішайте. На будь-яке питання можна сказати «поки не готовий(а)», це нормально. Усе шифрується ключем із вашого посилання. <button id="newroom" style="min-height:32px;font-size:13px;padding:0 10px">Нова кімната</button></p>
+</main>
+<div class="fx" id="fx"></div>
+<div id="lobby" hidden><form id="lform"><h2 id="lt">Глибина</h2><p id="lp"></p>
+  <label for="lname">Ім'я</label><input id="lname" maxlength="20" autocomplete="nickname" placeholder="Як тебе звати?">
+  <label>Звертатися до мене</label><div class="gsel" role="group" aria-label="Рід звертання"><button type="button" data-g="m" aria-pressed="true">Він (ти пережив)</button><button type="button" data-g="f" aria-pressed="false">Вона (ти пережила)</button></div>
+  <p class="rules">30 питань, від простих до найглибших. Ви обоє пишете відповіді, і вони відкриваються одночасно. Не перебивайте, не оцінюйте — просто слухайте одне одного 🤍</p>
+  <button class="pri" id="lgo">Створити гру</button>
+  <p class="priv">Гра йде через безкоштовний публічний сервер повідомлень; усе шифрується, тож прочитати можна тільки за вашим посиланням.</p></form></div>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>window.mqtt||document.write('<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+/* ===== Artem's questions: [for her, for him] ===== */
+const N=s=>[s,s];
+const QS=[
+ N('Що тебе заряджає по-справжньому, а що виснажує, хоча ти не показуєш?'),
+ N('Яка дрібниця може зробити твій день щасливим?'),
+ N('Який спогад з дитинства ти носиш у собі найдовше?'),
+ ['Що ти пережила, про що мало хто знає?','Що ти пережив, про що мало хто знає?'],
+ N('Що для тебе неприпустимо в людях, навіть у близьких?'),
+ N('Що ти вважаєш своєю найбільшою силою, а що — слабкістю?'),
+ N('Що ти робиш, коли тобі дуже погано і ніхто не бачить?'),
+ N('Яку емоцію тобі найважче показати іншим?'),
+ N('Чого ти боїшся в собі?'),
+ N('Яка думка про себе не дає тобі спокою?'),
+ N('Чого ти боїшся не встигнути в житті?'),
+ ['Якби не було страху, грошей і думки інших — ким би ти була?','Якби не було страху, грошей і думки інших — ким би ти був?'],
+ ['Про що ти мріяла, а потім відмовилась? Чому?','Про що ти мріяв, а потім відмовився? Чому?'],
+ ['Що ти хотіла б, щоб про тебе знали, але боїшся розповісти?','Що ти хотів би, щоб про тебе знали, але боїшся розповісти?'],
+ N('Якби твоя душа була місцем — яким би воно було?'),
+ N('Якою погодою ти буваєш найчастіше всередині?'),
+ ['Закінчи речення: «Насправді я дуже ніжна, коли…»','Закінчи речення: «Насправді я дуже ніжний, коли…»'],
+ ['Закінчи речення: «Я ще ніколи нікому не казала, що…»','Закінчи речення: «Я ще ніколи нікому не казав, що…»'],
+ ['Що ти взяла від мами, а що від тата — і що з цього любиш у собі?','Що ти взяв від мами, а що від тата — і що з цього любиш у собі?'],
+ N('Чого тобі не вистачало в дитинстві?'),
+ N('Яку фразу батьків ти досі чуєш у голові?'),
+ N('Як у твоїй сім\'ї показували любов — і як ти показуєш її зараз?'),
+ N('Що ти робиш, щоб заспокоїти себе?'),
+ N('Що ти любиш у своєму тілі, а з чим досі сперечаєшся?'),
+ N('Що в тобі бачать усі, і що бачиш лише ти?'),
+ N('Яка твоя риса, яку інші вважають недоліком, а ти любиш?'),
+ N('Що в собі ти досі не можеш прийняти?'),
+ N('Яку маску ти носиш перед людьми і коли знімаєш її?'),
+ N('Що люди про тебе думають неправильно, а ти не виправляєш?'),
+ ['Коли ти почуваєшся найбажанішою?','Коли ти почуваєшся найбажанішим?'],
+];
+const RX=['❤️','🤗','🥺','🙏','😮'];
+
+/* ===== network ===== */
+const BROKERS={h:'wss://broker.hivemq.com:8884/mqtt',e:'wss://broker.emqx.io:8084/mqtt'};
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const rnd=n=>{const a='abcdefghijkmnpqrstuvwxyz23456789',u=crypto.getRandomValues(new Uint8Array(n));return[...u].map(x=>a[x%a.length]).join('')};
+const b64e=u=>{let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64d=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+let CK=null;
+async function enc(o){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},CK,new TextEncoder().encode(JSON.stringify(o)))),out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return b64e(out)}
+async function dec(s){try{const u=b64d(s),pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},CK,u.slice(12));return JSON.parse(new TextDecoder().decode(pt))}catch(e){return null}}
+const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+let me=ls.get('hl-id');if(!me){me=rnd(12);ls.set('hl-id',me)}
+let myName=(ls.get('hl-name')||'').slice(0,20),myG=ls.get('hl-g')==='f'?'f':'m',room=null,bk='h',TB='',client=null,creating=false,online=false,KEYSTR='';
+let S={p:[null,null],names:{},g:{},seed:0,idx:0,v:0},ans={},presence={},msgs=[];
+const partner=()=>S.p[0]===me?S.p[1]:S.p[1]===me?S.p[0]:null;
+const nameOf=id=>id===me?(myName||'Ти'):(S.names[id]||'Партнер');
+const gOf=id=>id===me?myG:(S.g[id]==='f'?'f':'m');
+const qText=(i,id)=>QS[i][gOf(id)==='f'?0:1];
+const conn=(s,err)=>{const c=$('conn');c.textContent=s;c.classList.toggle('err',!!err)};
+const pub=async(t,o,retain)=>{if(client&&online)client.publish(TB+t,await enc(o),{retain:!!retain,qos:1})};
+
+async function pubState(patch){S={...S,...patch,v:(S.v||0)+1};S.names={...S.names,[me]:myName};S.g={...S.g,[me]:myG};render(true);await pub('/s',S,true)}
+function onState(d){if((+d.v||0)<(S.v||0))return;
+  const p=Array.isArray(d.p)?[str(d.p[0],40)||null,str(d.p[1],40)||null]:[null,null],names={},g={};
+  if(d.names&&typeof d.names==='object')for(const[k,v]of Object.entries(d.names))names[str(k,40)]=str(v,20);
+  if(d.g&&typeof d.g==='object')for(const[k,v]of Object.entries(d.g))g[str(k,40)]=v==='f'?'f':'m';
+  S={p,names,g,seed:+d.seed||1,idx:Math.max(0,+d.idx||0),v:+d.v||0};
+  if(!S.p.includes(me)){const i=S.p.indexOf(null);if(i>=0){const np=[...S.p];np[i]=me;pubState({p:np});return}}
+  else if(S.names[me]!==myName||S.g[me]!==myG){pubState({});return}
+  render()}
+let myAns={seed:0,a:{}};
+const ensure=()=>{if(myAns.seed!==S.seed)myAns={seed:S.seed,a:{}}};
+async function saveAns(patch,i=S.idx){ensure();myAns.a[i]={...(myAns.a[i]||{}),...patch};ans[me]=myAns;render(true);await pub('/a/'+me,myAns,true)}
+function onAns(id,d){if(!d||typeof d!=='object'||!d.a||typeof d.a!=='object')return;const a={};
+  for(const[k,v]of Object.entries(d.a)){if(!/^\d+$/.test(k)||!v||typeof v!=='object')continue;a[k]={t:str(v.t,1200),pass:!!v.pass,r:RX.includes(v.r)?v.r:''}}
+  const prevR=ans[id]&&ans[id].seed===+d.seed&&ans[id].a[S.idx]?ans[id].a[S.idx].r:'';
+  ans[id]={seed:+d.seed||0,a};if(id===me&&myAns.seed!==ans[id].seed&&+d.seed===S.seed)myAns=ans[id];
+  if(id!==me&&a[S.idx]&&a[S.idx].r&&a[S.idx].r!==prevR)fly([a[S.idx].r],12,30);
+  render()}
+async function send(o){await pub('/x',{...o,id:me})}
+const rec=(id,i)=>{const a=ans[id];return a&&a.seed===S.seed?a.a[i]:null};
+const answered=r=>!!r&&(r.pass||!!r.t);
+
+/* ===== view ===== */
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function waitEl(t){const w=el('div','wait');w.append(el('i'),el('span',null,t));return w}
+function fly(list,n=16,size=30){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const fx=$('fx');for(let i=0;i<n;i++){const s=el('span',null,list[i%list.length]);s.style.left=Math.random()*94+'%';s.style.fontSize=(size*.7+Math.random()*size*.7)+'px';s.style.animationDelay=Math.random()*.8+'s';fx.append(s);setTimeout(()=>s.remove(),4000)}}
+let draft='',draftKey='';
+function render(force){
+  const p=partner(),total=QS.length,idx=Math.min(S.idx,total);
+  $('plMe').querySelector('.nm').textContent=(myName||'Ти')+' (ти)';
+  $('plYou').querySelector('.nm').textContent=p?nameOf(p):'Чекаємо…';$('plYou').querySelector('.dot').classList.toggle('on',!!p&&!!presence[p]);
+  document.documentElement.style.setProperty('--d',(idx/total).toFixed(3));
+  $('depthF').style.width=(idx/total*100)+'%';$('depthT').textContent=`Глибина ${idx*10} м`;
+  $('share').hidden=!room||!!(S.p[0]&&S.p[1]);
+  $('prog').textContent=room&&S.idx<total?`Питання ${S.idx+1} з ${total}`:'';
+  $('skip').disabled=$('restart').disabled=!room||!S.p.includes(me)||S.idx>=total;
+  const card=$('card'),key=S.seed+':'+S.idx;if(draftKey!==key){draftKey=key;draft=''}
+  if(!room){card.innerHTML='';return}
+  const mine=rec(me,S.idx),theirs=p?rec(p,S.idx):null;
+  if(!force&&card.dataset.key===key&&card.dataset.stage==='input'&&p&&!answered(mine)){const b=card.querySelector('.badge');if(b)b.textContent=answered(theirs)?`${nameOf(p)} уже відповів(ла) ✓`:'';return}
+  card.dataset.key=key;card.dataset.stage='';card.innerHTML='';
+  if(S.idx>=total){renderBook(card,p);return}
+  const meta=el('div','meta');meta.append(el('span',null,`№ ${S.idx+1}`),el('span',null,S.idx<10?'занурення':S.idx<20?'глибше':'найглибше'));card.append(meta);
+  card.append(el('h2',null,qText(S.idx,me)));
+  if(!p){card.append(waitEl('Чекаємо, поки другий гравець відкриє посилання…'));return}
+  if(!answered(mine)){card.dataset.stage='input';
+    const ta=el('textarea');ta.maxLength=1200;ta.placeholder='Пиши, як відчуваєш…';ta.value=draft;ta.setAttribute('aria-label','Твоя відповідь');
+    const b=el('button','go','Відповісти');b.disabled=!ta.value.trim();ta.oninput=()=>{draft=ta.value;b.disabled=!ta.value.trim()};b.onclick=()=>saveAns({t:ta.value.trim().slice(0,1200),pass:false});
+    const ps=el('button','soft',gOf(me)==='f'?'Поки не готова відповісти 🤍':'Поки не готовий відповісти 🤍');ps.onclick=()=>saveAns({t:'',pass:true});
+    card.append(el('p','hint','Твою відповідь побачать лише після того, як відповість і другий.'),ta,b,ps,el('div','badge',answered(theirs)?`${nameOf(p)} уже відповів(ла) ✓`:''));return}
+  if(!answered(theirs)){card.append(waitEl(`Твоя відповідь збережена. ${nameOf(p)} ще пише… не поспішай її 🤍`));return}
+  for(const[id,r,o]of[[me,mine,theirs],[p,theirs,mine]]){const box=el('div','ans');box.append(el('b',null,nameOf(id)+(id===me?' (ти)':'')));
+    box.append(el('div','v'+(r.pass?' pass':''),r.pass?'Поки не готов'+(gOf(id)==='f'?'а':'ий')+' відповісти 🤍':r.t));
+    if(o.r)box.append(el('div','rx',`${o.r} від ${nameOf(id===me?p:me)}`));
+    if(id===p&&!r.pass){const bar=el('div','rxbar');bar.append(el('span',null,'Відреагуй:'));RX.forEach(e=>{const b=el('button',mine.r===e?'on':'',e);b.setAttribute('aria-label','Реакція '+e);b.onclick=()=>{saveAns({r:mine.r===e?'':e});if(mine.r!==e)fly([e],6,24)};bar.append(b)});box.append(bar)}
+    card.append(box)}
+  const nb=el('button','go',S.idx+1>=total?'Завершити 🤍':'Глибше →');nb.onclick=()=>pubState({idx:S.idx+1});card.append(nb)}
+function bookText(p){return QS.map((_,i)=>{const a=rec(me,i),b=p?rec(p,i):null;if(!answered(a)&&!answered(b))return'';
+  const f=(id,r)=>`${nameOf(id)}: ${!r?'—':r.pass?'(пропустив/ла)':r.t}`;return`${i+1}. ${qText(i,me)}\n${f(me,a)}\n${p?f(p,b):''}`}).filter(Boolean).join('\n\n')}
+function renderBook(card,p){{const m=el('div','meta');m.append(el('span',null,'Дно досягнуто · 300 м'));card.append(m)}
+  card.append(el('h2',null,'Дякуємо одне одному за відвертість 🤍'));card.append(el('p','hint','Це ваша книга відповідей. Збережіть її — колись буде цікаво перечитати.'));
+  const bk=el('div','book');QS.forEach((_,i)=>{const a=rec(me,i),b=p?rec(p,i):null;if(!answered(a)&&!answered(b))return;const it=el('div','it');it.append(el('h3',null,`${i+1}. ${qText(i,me)}`));
+    for(const[id,r]of[[me,a],[p,b]]){if(!id)continue;const pp=el('p');pp.append(el('b',null,nameOf(id)+': '),document.createTextNode(!r?'—':r.pass?'поки не готов(а) 🤍':r.t));it.append(pp)}bk.append(it)});
+  if(!bk.children.length)bk.append(el('p','hint','Відповідей поки немає.'));card.append(bk);
+  const row=el('div','row'),cp=el('button','go','Скопіювати книгу відповідей'),again=el('button','soft','Пройти знову');
+  cp.onclick=async()=>{try{await navigator.clipboard.writeText('Глибина — наша книга відповідей\n\n'+bookText(p));cp.textContent='Скопійовано ✓'}catch(e){cp.textContent='Не вдалося — виділи текст вручну'}setTimeout(()=>cp.textContent='Скопіювати книгу відповідей',2500)};
+  again.onclick=restart;row.append(cp,again);card.append(row)}
+function restart(){myAns={seed:0,a:{}};pubState({seed:Math.floor(Math.random()*2**31)+1,idx:0})}
+$('skip').onclick=()=>pubState({idx:S.idx+1});
+let armed=false;$('restart').onclick=()=>{const b=$('restart');if(!armed){armed=true;b.textContent='Точно? Відповіді зникнуть';setTimeout(()=>{armed=false;b.textContent='Почати знову'},3000);return}armed=false;b.textContent='Почати знову';restart()};
+const REACT=['❤️','🤗','🥺','😘','🙏'];
+for(const b of document.querySelectorAll('.react button'))b.onclick=()=>{fly([b.dataset.e],5,22);send({k:'r',e:b.dataset.e})};
+function onX(d){if(!d||d.id===me)return;if(d.k==='r'&&REACT.includes(d.e)){fly([d.e],18,38);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}}
+
+/* ===== chat ===== */
+function addMsgs(arr){let added=false;for(const m of arr){if(!m||typeof m!=='object')continue;const id=str(m.id,20),text=str(m.text,500);if(!id||!text||msgs.some(x=>x.id===id))continue;msgs.push({id,uid:str(m.uid,40),n:str(m.n,20),text,t:+m.t||0});added=true}
+  if(!added)return;msgs.sort((a,b)=>a.t-b.t);msgs=msgs.slice(-200);ls.set('hl-chat-'+room,JSON.stringify(msgs));renderChat()}
+async function sendMsg(text){const m={id:rnd(10),uid:me,n:myName,text,t:Date.now()};addMsgs([m]);await pub('/c',m);await pub('/log',{m:msgs.slice(-60)},true)}
+function renderChat(){const box=$('msgs'),atB=box.scrollHeight-box.scrollTop-box.clientHeight<60;box.innerHTML='';
+  if(!msgs.length)box.append(el('div','msg sys','Тут можна підтримати одне одного або щось уточнити 💬'));
+  for(const m of msgs){const e=el('div','msg'+(m.uid===me?' me':''));if(m.uid!==me)e.append(el('span','n',m.n||'Партнер'));e.append(document.createTextNode(m.text));const d=new Date(m.t);e.append(el('span','tm',isNaN(d)?'':d.toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})));box.append(e)}
+  if(atB||msgs.length&&msgs[msgs.length-1].uid===me)box.scrollTop=box.scrollHeight}
+$('cf').addEventListener('submit',e=>{e.preventDefault();const i=$('ci'),s=i.value.trim().slice(0,500);if(!s||!room)return;i.value='';sendMsg(s)});
+
+/* ===== connect ===== */
+async function setup(raw){
+  if(!window.crypto||!crypto.subtle){conn('Цей браузер не підтримує шифрування — відкрий у Chrome або Safari.',true);return}
+  CK=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);TB='hl-ua/'+room;
+  $('link').textContent=location.href;$('tg').href='https://t.me/share/url?url='+encodeURIComponent(location.href)+'&text='+encodeURIComponent('Пірнемо в «Глибину»? 🤍');
+  try{msgs=JSON.parse(ls.get('hl-chat-'+room)||'[]').filter(m=>m&&m.id&&m.text)}catch(e){msgs=[]}renderChat();
+  if(creating)S={p:[me,null],names:{[me]:myName},g:{[me]:myG},seed:Math.floor(Math.random()*2**31)+1,idx:0,v:0};
+  render(true);
+  if(typeof mqtt==='undefined'){conn('Не вдалося завантажити модуль зв\'язку — перевір інтернет і онови сторінку.',true);return}
+  conn('Підключаюсь…');
+  client=mqtt.connect(BROKERS[bk],{clientId:'hl_'+me.slice(0,6)+'_'+rnd(6),clean:true,reconnectPeriod:3000,connectTimeout:10000,keepalive:30,will:{topic:TB+'/p/'+me,payload:'0',retain:true,qos:0}});
+  client.on('connect',()=>{online=true;conn('Онлайн ✓ · зашифровано');client.subscribe([TB+'/s',TB+'/a/+',TB+'/x',TB+'/c',TB+'/log',TB+'/p/+'],{qos:1});client.publish(TB+'/p/'+me,'1',{retain:true,qos:0});
+    if(creating){creating=false;pubState({})}render()});
+  client.on('reconnect',()=>{online=false;conn('Перепідключення…',true)});client.on('offline',()=>{online=false;conn('Немає зв\'язку — чекаю інтернет…',true)});client.on('error',()=>{});
+  client.on('message',async(topic,payload)=>{const s=String(payload);
+    if(topic.startsWith(TB+'/p/')){presence[topic.slice(TB.length+3)]=s==='1';render();return}
+    const d=await dec(s);if(!d)return;
+    if(topic===TB+'/s')onState(d);else if(topic.startsWith(TB+'/a/'))onAns(topic.slice(TB.length+3),d);else if(topic===TB+'/x')onX(d);else if(topic===TB+'/c')addMsgs([d]);else if(topic===TB+'/log'&&Array.isArray(d.m))addMsgs(d.m)});
+  setTimeout(()=>{if(!online)conn('Не вдається підключитися — перевір інтернет або спробуй пізніше.',true)},12000)}
+$('copy').onclick=async()=>{const b=$('copy');try{await navigator.clipboard.writeText(location.href);b.textContent='Скопійовано ✓'}catch(e){const r=document.createRange();r.selectNodeContents($('link'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Виділено — скопіюй'}setTimeout(()=>b.textContent='Копіювати',2500)};
+$('newroom').onclick=()=>{location.href=location.pathname};
+addEventListener('hashchange',()=>location.reload());
+for(const b of document.querySelectorAll('.gsel button'))b.onclick=()=>{myG=b.dataset.g;for(const x of document.querySelectorAll('.gsel button'))x.setAttribute('aria-pressed',x===b)};
+function showLobby(kind){$('lobby').hidden=false;$('lname').value=myName;for(const x of document.querySelectorAll('.gsel button'))x.setAttribute('aria-pressed',x.dataset.g===myG);
+  $('lt').textContent=kind==='create'?'Глибина':'Тебе кличуть у «Глибину» 🤍';$('lp').textContent=kind==='create'?'Гра, щоб по-справжньому пізнати одне одного.':'Напиши своє ім\'я і обери, як до тебе звертатися.';
+  $('lgo').textContent=kind==='create'?'Створити гру':'Приєднатися';$('lgo').dataset.k=kind;setTimeout(()=>$('lname').focus(),50)}
+$('lform').addEventListener('submit',async e=>{e.preventDefault();const n=$('lname').value.trim().slice(0,20);if(!n){$('lname').focus();return}myName=n;ls.set('hl-name',n);ls.set('hl-g',myG);$('lobby').hidden=true;
+  if($('lgo').dataset.k==='create'){const key=crypto.getRandomValues(new Uint8Array(16));room=rnd(10);bk='h';creating=true;history.replaceState(null,'','#'+bk+'.'+room+'.'+b64e(key));await setup(key)}else await setup(b64d(KEYSTR))});
+render(true);
+{const m=location.hash.match(/^#([he])\.([a-z0-9]{6,20})\.([A-Za-z0-9_-]{20,24})$/);if(m){bk=m[1];room=m[2];KEYSTR=m[3];showLobby('join')}else showLobby('create')}
+}
+</script>
+</body>
+</html>
